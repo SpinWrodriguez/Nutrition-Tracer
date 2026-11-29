@@ -210,4 +210,5 @@ The VM's IP `169.224.231.149` must be whitelisted in FatSecret:
 - **Selections keyed by ISO date, not day-id**: old format used `mon/tue/etc`. `normalizeData()` detects and migrates.
 - **DEV login bypass**: `if (!session && !import.meta.env.DEV)` in App.jsx — production always requires login, local dev skips it.
 - **Star toggle**: filled star means meal is already in savedMeals — tapping removes it (`removeSavedMeal`). Outline star adds it (`saveMeal`).
+- **No lint or tests run in CI**: a JSX tag or icon that is used but not imported builds fine and only fails at render, unmounting the whole app (2026-11-29: a removed `ScanSearch` import blanked the edit and Saved sheets). `main.jsx` wraps the app in `CrashScreen` so a render error shows the message and a Reload button instead of a blank page. After removing imports, check every remaining use.
 - **`savedMealNames`**: computed as `new Set(app.savedMeals.map(m => m.n.toLowerCase()))` in App.jsx and passed to MealCard for O(1) lookup.

@@ -238,7 +238,7 @@ export function AddItemSheet({ sheet, onOpenAnalyze, forceEditMode = false, ingr
                 background:T.accent, color:T.accentInk,
                 fontSize:14, fontWeight:600, cursor:'pointer',
                 display:'flex', alignItems:'center', justifyContent:'center', gap:6, marginBottom:8 }}>
-              <ScanSearch size={15} />
+              <Camera size={15} />
               Analyze photo with AI
             </button>
           )}
