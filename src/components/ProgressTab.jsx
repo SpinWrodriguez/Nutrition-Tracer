@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
-  BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, ReferenceLine, CartesianGrid,
+  BarChart, Bar, Cell, LabelList, XAxis, YAxis, ResponsiveContainer, Tooltip, ReferenceLine, CartesianGrid,
   LineChart, Line,
 } from 'recharts';
 import { T, LABEL, NF, localDateISO, shiftISO } from '../constants.js';
@@ -19,7 +19,7 @@ const tooltipStyle = { borderRadius:10, border:'none', background:'var(--surface
  * bars says what they add up to. AI summary and AI day plan moved into the
  * Coach chat. The bar chart and weight chart themselves are unchanged.
  */
-export function ProgressTab({ weekLabel, prevWeek, nextWeek, weeklyNutrition, weeklyAvg, wStats, weekData, allWeights, markers = [], goals }) {
+export function ProgressTab({ weekLabel, prevWeek, nextWeek, onOpenDay, weeklyNutrition, weeklyAvg, wStats, weekData, allWeights, markers = [], goals }) {
   const isProtein = goals.focus === 'protein';
   const [weightFilter, setWeightFilter] = useState('week');
 
@@ -85,14 +85,22 @@ export function ProgressTab({ weekLabel, prevWeek, nextWeek, weeklyNutrition, we
     return pt ? [{ x: pt.day, label: m.label, key: `${m.date}:${m.label}` }] : [];
   });
 
+  const todayIso = localDateISO();
   const barData  = weeklyNutrition.map(d => ({
     day:     d.day,
+    date:    d.date,
     value:   isProtein ? d.eaten.p : d.eaten.k,
     goal:    isProtein ? goals.protein : goals.kcal,
+    isToday: d.date === todayIso,
   }));
   const barGoal   = isProtein ? goals.protein : goals.kcal;
   const barLabel  = isProtein ? 'Protein (g)' : 'Calories (kcal)';
   const barColor  = isProtein ? T.protein : T.kcal;
+  /* Calories: orange under the target, red over. Protein: teal once the target
+     is reached, a faded teal short of it. Today is drawn lighter: it is not over. */
+  const barStatusColor = d => isProtein
+    ? (d.value >= d.goal ? T.protein : 'color-mix(in oklab, var(--protein) 45%, var(--surface-2))')
+    : (d.value > d.goal ? T.over : T.kcal);
 
 
   /* What the bars add up to, said plainly. Calorie focus: under the target is
@@ -149,16 +157,34 @@ export function ProgressTab({ weekLabel, prevWeek, nextWeek, weeklyNutrition, we
             </>
           )}
         </div>
-        <div style={{ width:'100%', height:180 }}>
+        <div style={{ width:'100%', height:210 }}>
           <ResponsiveContainer>
-            <BarChart data={barData} margin={{ top:4, right:16, bottom:2, left:0 }}>
-              <CartesianGrid stroke={T.border} vertical={false} />
-              <XAxis dataKey="day" tick={{ fontSize:10, fill:T.muted }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize:10, fill:T.muted }} axisLine={false} tickLine={false} width={40} />
+            <BarChart data={barData} margin={{ top:22, right:44, bottom:2, left:8 }}>
+              <XAxis dataKey="day" axisLine={false} tickLine={false} interval={0} height={34}
+                tick={({ x, y, payload, index }) => {
+                  const d = barData[index];
+                  return (
+                    <g transform={`translate(${x},${y})`}>
+                      <text dy={12} textAnchor="middle" fontSize={11} fontWeight={d?.isToday ? 800 : 600} fill={d?.isToday ? T.ink : T.muted}>{payload.value}</text>
+                      {d?.isToday && <text dy={25} textAnchor="middle" fontSize={9} fill={T.muted}>so far</text>}
+                    </g>
+                  );
+                }} />
+              {/* no axis: every bar carries its own number, and the target line is labelled */}
+              <YAxis hide domain={[0, dataMax => Math.max(dataMax, barGoal) * 1.08]} />
               <Tooltip contentStyle={tooltipStyle} cursor={{ fill:'var(--surface-2)' }}
                 formatter={v => [`${v} ${isProtein ? 'g' : 'kcal'}`, isProtein ? 'Protein' : 'Calories']} />
-              <ReferenceLine y={barGoal} stroke={T.muted} strokeDasharray="4 3" strokeWidth={1.5} />
-              <Bar dataKey="value" fill={barColor} radius={[5,5,0,0]} maxBarSize={36} />
+              <ReferenceLine y={barGoal} stroke={T.ink} strokeOpacity={0.55} strokeDasharray="4 3" strokeWidth={1.5}
+                label={{ value: barGoal.toLocaleString(), position:'right', fontSize:11, fontWeight:700, fill:T.muted }} />
+              <Bar dataKey="value" radius={[6,6,2,2]} maxBarSize={38} cursor={onOpenDay ? 'pointer' : undefined}
+                onClick={d => d?.date && onOpenDay?.(d.date)} isAnimationActive={false}>
+                {barData.map(d => (
+                  <Cell key={d.date} fill={barStatusColor(d)} fillOpacity={d.isToday ? 0.5 : 1} />
+                ))}
+                <LabelList dataKey="value" position="top" offset={6}
+                  formatter={v => (v > 0 ? v.toLocaleString() : '')}
+                  style={{ fontSize:10.5, fontWeight:700, fill:'var(--ink)', fontFamily:"'Archivo Variable','Archivo',sans-serif" }} />
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>

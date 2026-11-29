@@ -295,6 +295,7 @@ export default function App() {
           <Suspense fallback={<TabFallback />}>
             <ProgressTab
               weekLabel={weekLabel} prevWeek={app.prevWeek} nextWeek={app.nextWeek}
+              onOpenDay={date => { setDay(date); setTab('plan'); window.scrollTo(0, 0); }}
               weeklyNutrition={app.weeklyNutrition}
               weeklyAvg={app.weeklyAvg}
               wStats={app.wStats}
