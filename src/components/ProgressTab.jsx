@@ -6,6 +6,7 @@ import {
 } from 'recharts';
 import { T, LABEL, NF, localDateISO, shiftISO } from '../constants.js';
 import { ScreenTitle, RoundBtn, Segmented } from './ui.jsx';
+import { BodyCard } from './BodyCard.jsx';
 
 const card = { background:T.surface, borderRadius:16, padding:'16px', marginBottom:10 };
 const tooltipStyle = { borderRadius:10, border:'none', background:'var(--surface-2)', color:'var(--ink)', fontSize:12 };
@@ -19,7 +20,7 @@ const tooltipStyle = { borderRadius:10, border:'none', background:'var(--surface
  * bars says what they add up to. AI summary and AI day plan moved into the
  * Coach chat. The bar chart and weight chart themselves are unchanged.
  */
-export function ProgressTab({ weekLabel, prevWeek, nextWeek, onOpenDay, weeklyNutrition, weeklyAvg, wStats, weekData, allWeights, markers = [], goals }) {
+export function ProgressTab({ weekLabel, prevWeek, nextWeek, onOpenDay, weeklyNutrition, weeklyAvg, wStats, weekData, allWeights, markers = [], goals, body }) {
   const isProtein = goals.focus === 'protein';
   const [weightFilter, setWeightFilter] = useState('week');
 
@@ -189,6 +190,9 @@ export function ProgressTab({ weekLabel, prevWeek, nextWeek, onOpenDay, weeklyNu
           </ResponsiveContainer>
         </div>
       </div>
+
+      {/* weigh-in, right above the trend it feeds */}
+      <BodyCard {...body} wStats={wStats} />
 
       {/* weight chart */}
       <div style={{ ...card, padding:'16px 8px 12px 0' }}>

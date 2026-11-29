@@ -303,6 +303,8 @@ export default function App() {
               allWeights={app.weights}
               markers={app.markers}
               goals={app.goals}
+              body={{ wInput: app.wInput, setWInput: app.setWInput, day: app.day, logWeight: app.logWeight,
+                waistInput: app.waistInput, setWaistInput: app.setWaistInput, logWaist: app.logWaist, waistStats: app.waistStats }}
             />
           </Suspense>
         )}
@@ -310,11 +312,7 @@ export default function App() {
         {/* ── settings tab ── */}
         {tab === 'settings' && (
           <SettingsTab
-            wInput={app.wInput} setWInput={app.setWInput}
             day={app.day}
-            logWeight={app.logWeight}
-            wStats={app.wStats}
-            waistInput={app.waistInput} setWaistInput={app.setWaistInput} logWaist={app.logWaist} waistStats={app.waistStats}
             markers={app.markers} addMarker={app.addMarker} removeMarker={app.removeMarker}
             calibration={app.calibration}
             goals={app.goals} updateGoals={app.updateGoals}
