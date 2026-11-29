@@ -1,7 +1,10 @@
-import { Database, Droplets, Plus, X, ScanSearch } from 'lucide-react';
+import { Database, Droplets, Plus, X, ScanSearch, History } from 'lucide-react';
 import { T, NF, inp, parseBasis, singularUnit } from '../constants.js';
+import { searchPastMeals } from '../pastMeals.js';
 
-export function AddItemSheet({ sheet, onOpenAnalyze, forceEditMode = false, ingredientMode = false }) {
+const shortDate = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-AU', { day:'numeric', month:'short' });
+
+export function AddItemSheet({ sheet, onOpenAnalyze, forceEditMode = false, ingredientMode = false, pastIndex = null, pastPhotoFor = () => null }) {
   const {
     open, slotMeta, editIdx,
     query, pick, grams, setGrams, unit, scaledDraft,
@@ -11,8 +14,62 @@ export function AddItemSheet({ sheet, onOpenAnalyze, forceEditMode = false, ingr
     savedMeals,
     closeSheet, onQuery,
     handlePickFatSecret, clearPick,
-    confirmScaled, confirmDraft, pickSavedMeal,
+    confirmScaled, confirmDraft, pickSavedMeal, pickPastItem,
   } = sheet;
+
+  /* Logged on another day but never starred. Saved meals are left out — they have
+     their own list below — and an empty search shows the few most recent. */
+  const searching = query.trim().length > 0;
+  const pastHits = pastIndex && editIdx === null && slotMeta?.key !== 'saved'
+    ? searchPastMeals(pastIndex, query, {
+        limit: searching ? 12 : 5,
+        exclude: new Set(savedMeals.map(m => m.n.trim().toLowerCase())),
+      })
+    : [];
+
+  /* Logged before: anything eaten on another day, one tap to add it again. While
+     searching it sits right under the box, ahead of FatSecret — your own food is
+     the likelier match; otherwise the few most recent wait below the form. */
+  const pastList = pastHits.length > 0 && !pick ? (
+            <div style={{ marginBottom:12 }}>
+              <div style={{ display:'flex', alignItems:'center', gap:6, fontSize:11, color:T.muted, fontWeight:600, letterSpacing:1, marginBottom:8 }}>
+                <History size={12} /> {searching ? 'LOGGED BEFORE' : 'RECENTLY LOGGED'}
+              </div>
+              <div style={{ border:`1.5px solid ${T.border}`, borderRadius:14, overflow:'hidden' }}>
+                {pastHits.map((entry, i) => {
+                  const o = entry.item;
+                  const photo = pastPhotoFor(entry);
+                  return (
+                    <button key={`${entry.date}:${entry.slot}:${o.n}`} onClick={() => pickPastItem(o, photo)}
+                      style={{ width:'100%', textAlign:'left', padding:'10px 12px', border:'none',
+                        borderBottom: i < pastHits.length - 1 ? `1px solid ${T.border}` : 'none',
+                        background:'transparent', cursor:'pointer', display:'flex', alignItems:'center', gap:10 }}>
+                      {photo
+                        ? <img src={photo} alt="" style={{ width:40, height:40, borderRadius:8, objectFit:'cover', flexShrink:0 }} />
+                        : <div style={{ width:40, height:40, borderRadius:8, background:T.bg, flexShrink:0,
+                            display:'flex', alignItems:'center', justifyContent:'center' }}><History size={15} color={T.faint} /></div>}
+                      <div style={{ flex:1, minWidth:0 }}>
+                        <div style={{ fontSize:14, fontWeight:500, color:T.ink, display:'flex', alignItems:'center', gap:6 }}>
+                          <span style={{ overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{o.n}</span>
+                          {o.conf === 'estimated' && (
+                            <span style={{ fontSize:9, color:T.gold, fontWeight:700, letterSpacing:0.5, flexShrink:0,
+                              padding:'1px 5px', borderRadius:99, background:T.goldLight }}>EST</span>
+                          )}
+                        </div>
+                        <div style={{ ...NF, fontSize:12, color:T.muted, marginTop:1 }}>
+                          {o.k} kcal - {o.p}P - {o.c}C - {o.f}F
+                        </div>
+                        <div style={{ fontSize:11, color:T.faint, marginTop:1 }}>
+                          {shortDate(entry.date)}{entry.count > 1 ? ` · eaten ${entry.count}×` : ''}
+                        </div>
+                      </div>
+                      <Plus size={14} color={T.accentSoft} style={{ flexShrink:0 }} />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+  ) : null;
 
   return (
     <>
@@ -47,9 +104,11 @@ export function AddItemSheet({ sheet, onOpenAnalyze, forceEditMode = false, ingr
           <div style={{ position:'relative', marginBottom:12 }}>
             <Database size={16} color={T.faint} style={{ position:'absolute', left:14, top:'50%', transform:'translateY(-50%)' }} />
             <input value={query} onChange={e => onQuery(e.target.value)}
-              placeholder="Search foods..."
+              placeholder={pastIndex ? 'Search foods & past meals...' : 'Search foods...'}
               style={{ ...inp, paddingLeft:38 }} />
           </div>
+
+          {searching && pastList}
 
           {/* FatSecret results */}
           {!pick && query.trim().length >= 2 && (fatSecretLoading || fatSecretHits.length > 0) && (
@@ -240,6 +299,8 @@ export function AddItemSheet({ sheet, onOpenAnalyze, forceEditMode = false, ingr
               })()}
             </div>
           )}
+
+          {!searching && pastList}
 
           {/* saved meals + ingredients - hidden when editing or when in saved meals context */}
           {editIdx === null && slotMeta?.key !== 'saved' && (

@@ -604,7 +604,7 @@ export function useAppData(userId = null) {
   return {
     data,
     day, setDay, tab, setTab,
-    meta, sel, chk, photos, savedMeals,
+    meta, sel, chk, photos, slotPhotos, savedMeals,
     eaten, planned, adh,
     exercise, exerciseK, addExercise, removeExercise, weeklyDeficit,
     weights, wStats, weekData,

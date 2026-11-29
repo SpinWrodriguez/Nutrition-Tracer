@@ -184,6 +184,14 @@ export function useItemSheet({ sel, day, addItem, replaceItem, setSlotPhoto, set
     confirmItem(open, final, meal.photo || null);
   };
 
+  // Re-adds something logged on an earlier day, exactly as it was logged: same macros,
+  // same portion base (so editing still rescales from it), same AI chat and tags.
+  const pickPastItem = (item, photo = null) => {
+    const copy = JSON.parse(JSON.stringify(item));
+    const base = copy._portionBase || { k: copy.k, p: copy.p, c: copy.c, f: copy.f };
+    confirmItem(open, { ...copy, custom: true, _portionBase: base, _portion: copy._portion || 1 }, photo);
+  };
+
   const handleGeneratePhoto = async slotKey => {
     const items = toArr(sel[slotKey]);
     const realItems = items.filter(v => one(v) && !one(v)?.skip);
@@ -211,7 +219,7 @@ export function useItemSheet({ sel, day, addItem, replaceItem, setSlotPhoto, set
     openSheet, closeSheet, onQuery,
     handlePickFatSecret, clearPick,
     runAI, handleImageCapture,
-    confirmScaled, confirmDraft, pickSavedMeal,
+    confirmScaled, confirmDraft, pickSavedMeal, pickPastItem,
     handleGeneratePhoto,
   };
 }

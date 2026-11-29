@@ -13,6 +13,7 @@ import { SettingsTab } from './components/SettingsTab.jsx';
 import { SavedMealsTab } from './components/SavedMealsTab.jsx';
 import { aiWeeklySummary, aiGenerateDayPlan, compressImage } from './api.js';
 import { useUpdateCheck } from './hooks/useUpdateCheck.js';
+import { pastMealIndex } from './pastMeals.js';
 
 // Heavy, not-on-first-paint tabs load on demand: Progress pulls in recharts, Coach is mostly long copy,
 // and the AI chat FAB is never needed to see today's plan.
@@ -79,6 +80,12 @@ export default function App() {
   const savedMealNames = useMemo(() =>
     new Set(app.savedMeals.filter(m => m.kind !== 'ingredient').map(m => m.n.toLowerCase())), [app.savedMeals]);
   const { openSheet, closeSheet, open, generatingSlot, photoErr, setPhotoErr, handleGeneratePhoto } = sheet;
+  // Everything logged on other days, for "Logged before" in the add sheet. Rebuilt only
+  // when the log or the day changes, never per keystroke.
+  const pastIndex = useMemo(() => pastMealIndex(app.data.selections, day), [app.data.selections, day]);
+  // The day's slot photo travels with an item only when it was that slot's first item —
+  // the photo belongs to the meal, not to the Coke added after it.
+  const pastPhotoFor = entry => entry.idx === 0 ? (app.slotPhotos[entry.date]?.[entry.slot] || null) : null;
 
   const todayISO = localDateISO();
 
@@ -434,7 +441,7 @@ export default function App() {
 
       {/* ── add / edit item sheet (plan) ── */}
       {open && (
-        <AddItemSheet sheet={sheet} onOpenAnalyze={() => {
+        <AddItemSheet sheet={sheet} pastIndex={pastIndex} pastPhotoFor={pastPhotoFor} onOpenAnalyze={() => {
           const key = sheet.slotMeta?.key;
           sheet.closeSheet();
           setAnalyzeSlot(key);

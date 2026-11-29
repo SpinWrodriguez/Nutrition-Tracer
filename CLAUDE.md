@@ -70,6 +70,7 @@ Photos (meal slot photos + saved meal photos):
 | `src/api.js` | OpenAI (GPT-4o-mini) for nutrition lookup + photo analysis + AI chat; FatSecret search via proxy |
 | `src/hooks/useUpdateCheck.js` | Polls `version.json` (emitted by the Vite plugin in `vite.config.js`, stamped with `__BUILD_ID__`) on focus/visibility; App shows an "Update available" toast when a newer deploy is live. There is no service worker, so this is the only update signal |
 | `server/fatsecret-proxy.js` | Node.js HTTP server — proxies FatSecret API calls, handles OAuth token, serves `/api/fatsecret/search` and `/api/fatsecret/food` |
+| `src/pastMeals.js` | `pastMealIndex(selections, excludeDate)` — every item logged on other days, one entry per lower-cased name (latest macros, date, slot, idx, count); `searchPastMeals(index, query, { limit, exclude })` — all query words must appear, most recent first. Powers "Logged before" in AddItemSheet: under the search box while typing (ahead of FatSecret), 5 most recent below the form otherwise. Saved-meal names are excluded (they have their own list). Picking copies the item whole (`pickPastItem` in useItemSheet keeps `_portionBase`, AI chat and tags) and brings that day's slot photo only when the item was the slot's first (idx 0) |
 | `src/db.js` | IndexedDB wrapper — `photoSet`, `photoDel`, `photoClear`, `photoGetAll` |
 | `src/storage.js` | Supabase Storage wrapper — `storageUpload`, `storageDelete`, `storageSync`, `storageUploadAll` |
 | `src/supabase.js` | Supabase client init |
