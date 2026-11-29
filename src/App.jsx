@@ -1,12 +1,13 @@
 import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
-import { Flame, Dumbbell, TrendingUp, Star, ChevronLeft, ChevronRight, Settings, Compass, RefreshCw } from 'lucide-react';
+import { Flame, TrendingUp, Star, ChevronLeft, ChevronRight, Settings, MessageSquare, RefreshCw } from 'lucide-react';
 import { T, NF, sf, SLOTS, toArr, one, sumSlot, isSkipOnly, getDayMeta, localDateISO, shiftISO, pickItemMeta } from './constants.js';
 import { useAppData } from './hooks/useAppData.js';
 import { useAuth } from './hooks/useAuth.js';
 import { LoginScreen } from './components/LoginScreen.jsx';
 import { useItemSheet } from './hooks/useItemSheet.js';
-import { MacroGauge, NavBtn } from './components/ui.jsx';
-import { MealCard } from './components/MealCard.jsx';
+import { NavBtn, ScreenTitle, RoundBtn, Ring } from './components/ui.jsx';
+import { MealCard, SnackChips } from './components/MealCard.jsx';
+import { ActivityCard } from './components/ActivityCard.jsx';
 import { AddItemSheet } from './components/AddItemSheet.jsx';
 import { AnalyzeSheet } from './components/AnalyzeSheet.jsx';
 import { SettingsTab } from './components/SettingsTab.jsx';
@@ -15,10 +16,9 @@ import { aiWeeklySummary, aiGenerateDayPlan, compressImage } from './api.js';
 import { useUpdateCheck } from './hooks/useUpdateCheck.js';
 import { pastMealIndex } from './pastMeals.js';
 
-// Heavy, not-on-first-paint tabs load on demand: Progress pulls in recharts, Coach is mostly long copy,
-// and the AI chat FAB is never needed to see today's plan.
+// Heavy, not-on-first-paint pieces load on demand: Progress pulls in recharts, and the
+// Coach chat is never needed to see today's food.
 const ProgressTab = lazy(() => import('./components/ProgressTab.jsx').then(m => ({ default: m.ProgressTab })));
-const GuideTab    = lazy(() => import('./components/GuideTab.jsx').then(m => ({ default: m.GuideTab })));
 const AiChat      = lazy(() => import('./components/AiChat.jsx').then(m => ({ default: m.AiChat })));
 
 const TabFallback = () => (
@@ -76,7 +76,7 @@ export default function App() {
   // continue a prior AI analysis: { type:'slot', slotKey, idx, item } | { type:'saved', meal }
   const [analysisCtx,   setAnalysisCtx]  = useState(null);
 
-  const { day, setDay, tab, setTab, meta, sel, chk, photos, eaten, planned, adh } = app;
+  const { day, setDay, tab, setTab, meta, sel, chk, photos, eaten } = app;
   const savedMealNames = useMemo(() =>
     new Set(app.savedMeals.filter(m => m.kind !== 'ingredient').map(m => m.n.toLowerCase())), [app.savedMeals]);
   const { openSheet, closeSheet, open, generatingSlot, photoErr, setPhotoErr, handleGeneratePhoto } = sheet;
@@ -89,17 +89,28 @@ export default function App() {
 
   const todayISO = localDateISO();
 
-  /* ── theme + guide visibility ── */
-  const [theme, setTheme] = useState(() => localStorage.getItem('nt-theme') || 'green');
-  const [showGuide, setShowGuide] = useState(() => localStorage.getItem('nt-show-guide') !== 'false');
-  const toggleGuide = () => setShowGuide(v => { localStorage.setItem('nt-show-guide', String(!v)); return !v; });
+  /* ── appearance: System / Light / Dark, as in the Workout app ──
+     No attribute = follow the phone; index.html carries both palettes. The old
+     Forest/Teal choice (nt-theme) is simply ignored. */
+  const [appearance, setAppearance] = useState(() => {
+    try { const v = localStorage.getItem('nt-appearance'); return v === 'light' || v === 'dark' ? v : 'system'; } catch { return 'system'; }
+  });
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'blue' ? '#14776E' : '#1C4230');
-    localStorage.setItem('nt-theme', theme);
-  }, [theme]);
-  const toggleTheme = () => setTheme(t => t === 'green' ? 'blue' : 'green');
-  useEffect(() => { if (!showGuide && app.tab === 'guide') app.setTab('plan'); }, [showGuide]);
+    const root = document.documentElement;
+    const apply = () => {
+      if (appearance === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', appearance);
+      const dark = appearance === 'dark' || (appearance === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0a0a0a' : '#e9edf6');
+    };
+    apply();
+    try { localStorage.setItem('nt-appearance', appearance); } catch {}
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    mq?.addEventListener?.('change', apply);
+    return () => mq?.removeEventListener?.('change', apply);
+  }, [appearance]);
+  // The Coach tab is gone (its parts live on Today and Progress); a stale tab key lands on Today.
+  useEffect(() => { if (app.tab === 'guide') app.setTab('plan'); }, [app.tab]);
+  const [chatOpen, setChatOpen] = useState(false);
 
   const handleSignOut = async () => {
     app.clearLocalData();
@@ -177,146 +188,114 @@ export default function App() {
     <div style={{ background:T.bg, minHeight:'100%', color:T.ink, ...sf }}>
       <div style={{ maxWidth:430, margin:'0 auto', paddingBottom:80 }}>
 
-        {/* ── header ── */}
-        <div style={{ background:T.accent, padding:'calc(env(safe-area-inset-top, 0px) + 10px) 16px 0', position:'sticky', top:0, zIndex:10 }}>
+        {/* ── today ── */}
+        {tab === 'plan' && (() => {
+          const isToday = day === todayISO;
+          const dateLine = new Date(day + 'T12:00:00').toLocaleDateString('en-AU', { weekday:'short', day:'numeric', month:'short' });
+          const proteinFirst = app.goals.focus === 'protein';
+          const kcalRing = <Ring value={eaten.k} goal={app.goals.kcal} unit="kcal" color={T.kcal} size={proteinFirst ? 72 : 104} stroke={proteinFirst ? 9 : 10} />;
+          const protRing = <Ring value={eaten.p} goal={app.goals.protein} unit="g" color={T.protein} overColor={T.protein}
+            caption={eaten.p > app.goals.protein ? 'protein, over' : 'protein left'} size={proteinFirst ? 104 : 72} stroke={proteinFirst ? 10 : 9} />;
+          const emptySnacks = SLOTS.filter(s => s.optional && toArr(sel[s.key]).length === 0);
+          return (
+            <div style={{ padding:'0 16px 8px' }}>
+              <ScreenTitle
+                title={isToday ? 'Today' : meta.name}
+                sub={isToday ? dateLine : `${dateLine} · not today`}
+                right={<>
+                  {!isToday && <button onClick={() => setDay(todayISO)}
+                    style={{ height:34, padding:'0 12px', borderRadius:99, border:'none', background:T.accent, color:T.accentInk, fontSize:13, fontWeight:700, cursor:'pointer' }}>Today</button>}
+                  <RoundBtn onClick={app.prevWeek} label="Previous week"><ChevronLeft size={17} /></RoundBtn>
+                  <RoundBtn onClick={app.nextWeek} label="Next week"><ChevronRight size={17} /></RoundBtn>
+                </>}
+              />
 
-          {/* title + adherence row */}
-          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', paddingBottom:8 }}>
-            <div>
-              <div style={{ ...NF, fontSize:18, fontWeight:700, color:'#fff', lineHeight:1 }}>{meta.name}</div>
-              <div style={{ fontSize:11, color:'rgba(255,255,255,0.8)', marginTop:2 }}>{meta.tag}</div>
-            </div>
-            <div style={{ textAlign:'right' }}>
-              <div style={{ ...NF, fontSize:10, color:'rgba(255,255,255,0.8)', letterSpacing:1 }}>THIS WEEK</div>
-              <div style={{ ...NF, fontSize:22, fontWeight:700, color:'#fff', lineHeight:1 }}>{adh.pct}%</div>
-            </div>
-          </div>
+              {/* week strip, Workout-style: black chip for the day open, a dot where food is logged */}
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(7, 1fr)', gap:5, marginBottom:12 }}>
+                {app.weekDates.map(date => {
+                  const active = date === day;
+                  const d = new Date(date + 'T12:00:00');
+                  const logged = Object.values(app.data.selections[date] || {}).some(v => toArr(v).length > 0);
+                  return (
+                    <button key={date} onClick={() => { setDay(date); closeSheet(); }} aria-pressed={active}
+                      aria-label={d.toLocaleDateString('en-AU', { weekday:'long', day:'numeric', month:'long' })}
+                      style={{ padding:'7px 0 6px', borderRadius:12, border: date === todayISO && !active ? `1.5px solid ${T.ink}` : '1.5px solid transparent',
+                        cursor:'pointer', background: active ? T.accent : T.surface, color: active ? T.accentInk : T.muted,
+                        display:'flex', flexDirection:'column', alignItems:'center', gap:1, position:'relative' }}>
+                      <span style={{ fontSize:11, fontWeight:600 }}>{d.toLocaleDateString('en-AU', { weekday:'narrow' })}</span>
+                      <span style={{ ...NF, fontSize:17, fontWeight:800, color: active ? T.accentInk : T.ink }}>{d.getDate()}</span>
+                      <span style={{ width:4, height:4, borderRadius:9, background: logged && !active ? T.kcal : 'transparent' }} />
+                    </button>
+                  );
+                })}
+              </div>
 
-          {/* ── week navigation ── */}
-          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', paddingBottom:8 }}>
-            <button onClick={app.prevWeek}
-              style={{ background:'rgba(255,255,255,0.15)', border:'none', borderRadius:8, padding:'4px 8px',
-                color:'#fff', cursor:'pointer', display:'flex', alignItems:'center' }}>
-              <ChevronLeft size={15} />
-            </button>
-            <span style={{ fontSize:12, color:'rgba(255,255,255,0.92)', fontWeight:500 }}>{weekLabel}</span>
-            <button onClick={app.nextWeek}
-              style={{ background:'rgba(255,255,255,0.15)', border:'none', borderRadius:8, padding:'4px 8px',
-                color:'#fff', cursor:'pointer', display:'flex', alignItems:'center' }}>
-              <ChevronRight size={15} />
-            </button>
-          </div>
-        </div>
-
-        {/* ── day strip ── */}
-        <div style={{ background:T.accent, paddingBottom:8 }}>
-          <div style={{ display:'flex', gap:5, overflowX:'auto', padding:'0 12px', scrollbarWidth:'none' }}>
-            {app.weekDates.map(date => {
-              const dm      = getDayMeta(date);
-              const active  = date === day;
-              const isToday = date === todayISO;
-              const dayNum  = new Date(date + 'T12:00:00').getDate();
-              return (
-                <button key={date} onClick={() => { setDay(date); closeSheet(); }}
-                  style={{ flexShrink:0, minWidth:44, padding:'6px 4px', borderRadius:10, border:'none',
-                    cursor:'pointer', background:active ? '#fff' : 'rgba(255,255,255,0.12)',
-                    color:active ? T.accent : 'rgba(255,255,255,0.88)', position:'relative', transition:'background 0.15s' }}>
-                  {dm.star && <div style={{ position:'absolute', top:3, right:4, width:4, height:4, borderRadius:'50%', background:T.gold }} />}
-                  <div style={{ ...NF, fontSize:13, fontWeight:700 }}>{dm.label}</div>
-                  <div style={{ fontSize:10, fontWeight:500, marginTop:1, opacity:0.95 }}>{dayNum}</div>
-                  {isToday && <div style={{ fontSize:8, letterSpacing:0.5, marginTop:1, fontWeight:600, opacity:0.95 }}>TODAY</div>}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* ── plan tab ── */}
-        {tab === 'plan' && (
-          <div style={{ padding:'16px 16px 8px' }}>
-
-            {/* macro summary */}
-            {(() => {
-              const isProteinFocus = app.goals.focus === 'protein';
-              const carbsOver = app.goals.carbs && eaten.c > app.goals.carbs;
-              const fatOver   = app.goals.fat   && eaten.f > app.goals.fat;
-              const calGauge  = <MacroGauge
-                icon={<Flame size={14} color={eaten.k > app.goals.kcal ? T.over : T.ok} />}
-                label="Calories eaten" value={eaten.k} goal={app.goals.kcal} unit="kcal"
-                color={eaten.k > app.goals.kcal ? T.over : T.ok}
-              />;
-              const proGauge  = <MacroGauge
-                icon={<Dumbbell size={14} color={T.gold} />}
-                label="Protein eaten" value={eaten.p} goal={app.goals.protein} unit="g"
-                color={T.gold}
-              />;
-              return (
-                <div style={{ background:T.surface, borderRadius:20, padding:'16px 18px 14px', marginBottom:14, boxShadow:'0 1px 8px rgba(0,0,0,0.06)' }}>
-                  {isProteinFocus ? proGauge : calGauge}
-                  <div style={{ height:14 }} />
-                  {isProteinFocus ? calGauge : proGauge}
-                  <div style={{ display:'flex', justifyContent:'space-between', marginTop:12, paddingTop:10, borderTop:`1px dashed ${T.border}`, fontSize:12, color:T.muted }}>
-                    <span>
-                      Carbs <b style={{ color:T.ink }}>{eaten.c}g</b>
-                      <span style={{ color: carbsOver ? T.over : T.faint, marginLeft:2 }}>{carbsOver ? '↑' : '↓'}</span>
-                      {' · '}
-                      Fat <b style={{ color:T.ink }}>{eaten.f}g</b>
-                      <span style={{ color: fatOver ? T.over : T.faint, marginLeft:2 }}>{fatOver ? '↑' : '↓'}</span>
-                    </span>
-                    <span style={{ color:T.faint }}>Plan: {planned.k} kcal</span>
-                  </div>
+              {/* what is left today: two rings and the numbers behind them */}
+              <div style={{ background:T.surface, borderRadius:16, padding:'14px 16px', marginBottom:10, display:'flex', alignItems:'center', gap:14 }}>
+                {proteinFirst ? protRing : kcalRing}
+                {proteinFirst ? kcalRing : protRing}
+                <div style={{ minWidth:0, display:'flex', flexDirection:'column', gap:4, fontSize:12.5, color:T.muted }}>
+                  <span><b style={{ ...NF, fontSize:15, color: eaten.k > app.goals.kcal ? T.over : T.ink }}>{eaten.k.toLocaleString()}</b> / {app.goals.kcal.toLocaleString()} kcal</span>
+                  <span><b style={{ ...NF, fontSize:15, color:T.ink }}>{eaten.p}</b> / {app.goals.protein} g protein</span>
+                  <span>C <b style={{ color: app.goals.carbs && eaten.c > app.goals.carbs ? T.over : T.ink }}>{eaten.c}</b> · F <b style={{ color: app.goals.fat && eaten.f > app.goals.fat ? T.over : T.ink }}>{eaten.f}</b></span>
                 </div>
-              );
-            })()}
+              </div>
 
-            {/* meal cards */}
-            {SLOTS.map(s => {
-              const items    = toArr(sel[s.key]);
-              const skipOnly = isSkipOnly(items);
-              const photo    = photos[s.key] || null;
-              return (
-                <MealCard
-                  key={s.key}
-                  slot={s}
-                  items={items}
-                  totals={sumSlot(items)}
-                  isChecked={!!chk[s.key]}
-                  skipOnly={skipOnly}
-                  photo={photo}
-                  hasFood={!skipOnly && items.filter(v => one(v) && !one(v)?.skip).length > 0}
-                  isGenerating={generatingSlot === s.key}
-                  photoErr={!generatingSlot ? photoErr : null}
-                  clipboard={clipboard}
-                  onCheck={() => app.toggleCheck(s.key)}
-                  onAdd={() => openSheet(s.key)}
-                  onEdit={idx => openSheet(s.key, idx)}
-                  onRemoveItem={idx => app.removeItem(s.key, idx)}
-                  onRemovePhoto={() => app.removeSlotPhoto(s.key)}
-                  onGeneratePhoto={() => handleGeneratePhoto(s.key)}
-                  onPickPhoto={async (dataUrl) => app.setSlotPhoto(s.key, await compressImage(dataUrl, 600, 0.75))}
-                  onClearError={() => setPhotoErr(null)}
-                  onCopy={() => copySlot(s.key)}
-                  onPaste={() => pasteToSlot(s.key)}
-                  onCancelCopy={() => setClipboard(null)}
-                  onSaveItem={item => app.saveMeal({ n:item.n, k:item.k, p:item.p, c:item.c, f:item.f, ...pickItemMeta(item) }, photo)}
-                  onViewAnalysis={(item, idx) => setAnalysisCtx({ type:'slot', slotKey: s.key, idx, item })}
-                  onUnsaveItem={item => {
-                    const saved = app.savedMeals.find(m => m.n.toLowerCase() === item.n.toLowerCase());
-                    if (saved) app.removeSavedMeal(saved.id);
-                  }}
-                  focus={app.goals.focus}
-                  savedMealNames={savedMealNames}
-                />
-              );
-            })}
+              {SLOTS.map(s => {
+                const items    = toArr(sel[s.key]);
+                if (s.optional && items.length === 0) return null; // folded into the chips below
+                const skipOnly = isSkipOnly(items);
+                const photo    = photos[s.key] || null;
+                return (
+                  <MealCard
+                    key={s.key}
+                    slot={s}
+                    items={items}
+                    totals={sumSlot(items)}
+                    isChecked={!!chk[s.key]}
+                    skipOnly={skipOnly}
+                    photo={photo}
+                    hasFood={!skipOnly && items.filter(v => one(v) && !one(v)?.skip).length > 0}
+                    isGenerating={generatingSlot === s.key}
+                    photoErr={!generatingSlot ? photoErr : null}
+                    clipboard={clipboard}
+                    onCheck={() => app.toggleCheck(s.key)}
+                    onAdd={() => openSheet(s.key)}
+                    onEdit={idx => openSheet(s.key, idx)}
+                    onRemoveItem={idx => app.removeItem(s.key, idx)}
+                    onRemovePhoto={() => app.removeSlotPhoto(s.key)}
+                    onGeneratePhoto={() => handleGeneratePhoto(s.key)}
+                    onPickPhoto={async (dataUrl) => app.setSlotPhoto(s.key, await compressImage(dataUrl, 600, 0.75))}
+                    onClearError={() => setPhotoErr(null)}
+                    onCopy={() => copySlot(s.key)}
+                    onPaste={() => pasteToSlot(s.key)}
+                    onCancelCopy={() => setClipboard(null)}
+                    onSaveItem={item => app.saveMeal({ n:item.n, k:item.k, p:item.p, c:item.c, f:item.f, ...pickItemMeta(item) }, photo)}
+                    onViewAnalysis={(item, idx) => setAnalysisCtx({ type:'slot', slotKey: s.key, idx, item })}
+                    onUnsaveItem={item => {
+                      const saved = app.savedMeals.find(m => m.n.toLowerCase() === item.n.toLowerCase());
+                      if (saved) app.removeSavedMeal(saved.id);
+                    }}
+                    focus={app.goals.focus}
+                    savedMealNames={savedMealNames}
+                  />
+                );
+              })}
 
-          </div>
-        )}
+              <SnackChips slots={emptySnacks} onAdd={key => openSheet(key)} clipboard={clipboard} onPaste={pasteToSlot} />
+
+              <ActivityCard exercise={app.exercise} exerciseK={app.exerciseK}
+                addExercise={app.addExercise} removeExercise={app.removeExercise} />
+            </div>
+          );
+        })()}
 
         {/* ── progress tab ── */}
         {tab === 'progress' && (
           <Suspense fallback={<TabFallback />}>
             <ProgressTab
+              weekLabel={weekLabel} prevWeek={app.prevWeek} nextWeek={app.nextWeek}
+              weeklyDeficit={app.weeklyDeficit}
               weeklyNutrition={app.weeklyNutrition}
               weeklyAvg={app.weeklyAvg}
               wStats={app.wStats}
@@ -324,7 +303,6 @@ export default function App() {
               allWeights={app.weights}
               markers={app.markers}
               splitAvg={app.splitAvg}
-              streak={app.streak}
               goals={app.goals}
               onAiSummary={onAiSummary}
               onAiPlan={onAiPlan}
@@ -343,35 +321,16 @@ export default function App() {
             markers={app.markers} addMarker={app.addMarker} removeMarker={app.removeMarker}
             calibration={app.calibration}
             goals={app.goals} updateGoals={app.updateGoals}
-            theme={theme} toggleTheme={toggleTheme}
-            showGuide={showGuide} toggleGuide={toggleGuide}
+            appearance={appearance} setAppearance={setAppearance}
             getQuickBackup={app.getQuickBackup} getArchiveBackup={app.getArchiveBackup} importData={app.importData}
             userEmail={user?.email} onSignOut={handleSignOut}
           />
         )}
 
-        {/* ── guide tab ── */}
-        {tab === 'guide' && (
-          <Suspense fallback={<TabFallback />}>
-            <GuideTab
-              wStats={app.wStats}
-              goals={app.goals}
-              dayName={meta.name}
-              isToday={day === todayISO}
-              eaten={eaten}
-              exercise={app.exercise}
-              exerciseK={app.exerciseK}
-              addExercise={app.addExercise}
-              removeExercise={app.removeExercise}
-              weeklyDeficit={app.weeklyDeficit}
-              markers={app.markers}
-            />
-          </Suspense>
-        )}
-
         {/* ── saved meals tab ── */}
         {tab === 'saved' && (
           <SavedMealsTab
+            title={<ScreenTitle title="Saved" sub={`${app.savedMeals.filter(m => m.kind !== 'ingredient').length} meals · ${app.savedMeals.filter(m => m.kind === 'ingredient').length} ingredients`} />}
             savedMeals={app.savedMeals}
             removeSavedMeal={app.removeSavedMeal}
             setSavedMealPhoto={app.setSavedMealPhoto}
@@ -387,17 +346,16 @@ export default function App() {
       {/* ── update toast: a newer deploy is live, reload to get it ── */}
       {updateAvailable && (
         <button onClick={reload}
-          style={{ position:'fixed', left:'50%', transform:'translateX(-50%)', bottom:'calc(72px + env(safe-area-inset-bottom))', zIndex:30,
-            display:'flex', alignItems:'center', gap:8, padding:'10px 16px', borderRadius:99, border:'none',
-            background:T.ink, color:'#fff', fontSize:13, fontWeight:600, cursor:'pointer',
-            boxShadow:'0 6px 24px rgba(0,0,0,0.25)', ...sf }}>
+          style={{ position:'fixed', left:'50%', transform:'translateX(-50%)', top:'calc(env(safe-area-inset-top, 0px) + 8px)', zIndex:30,
+            display:'flex', alignItems:'center', gap:8, padding:'10px 16px', borderRadius:99, border:'none', whiteSpace:'nowrap',
+            background:T.accent, color:T.accentInk, fontSize:13, fontWeight:600, cursor:'pointer', ...sf }}>
           <RefreshCw size={14} /> Update available · tap to reload
         </button>
       )}
 
       {/* ── AI chat FAB ── */}
       <Suspense fallback={null}>
-      <AiChat dayContext={{
+      <AiChat open={chatOpen} onClose={() => setChatOpen(false)} dayContext={{
         dayName: meta.name,
         hour:    new Date().getHours(),
         goals:   app.goals,
@@ -428,15 +386,21 @@ export default function App() {
       }} />
       </Suspense>
 
-      {/* ── bottom nav ── */}
+      {/* ── bottom nav: Workout's five slots, the Coach chat in the middle ── */}
       <div style={{ position:'fixed', bottom:0, left:0, right:0, zIndex:20,
         background:T.surface, borderTop:`1px solid ${T.border}`,
-        display:'flex', paddingBottom:'env(safe-area-inset-bottom)' }}>
-        <NavBtn active={tab==='plan'}     onClick={() => setTab('plan')}     icon={<Flame size={20}/>}      label="Plan" />
-        <NavBtn active={tab==='progress'} onClick={() => setTab('progress')} icon={<TrendingUp size={20}/>} label="Progress" />
-        <NavBtn active={tab==='saved'}    onClick={() => setTab('saved')}    icon={<Star size={20}/>}       label="Saved" />
-        {showGuide && <NavBtn active={tab==='guide'} onClick={() => setTab('guide')} icon={<Compass size={20}/>} label="Coach" />}
-        <NavBtn active={tab==='settings'} onClick={() => setTab('settings')} icon={<Settings size={20}/>}  label="Settings" />
+        display:'flex', alignItems:'center', paddingBottom:'env(safe-area-inset-bottom)' }}>
+        <NavBtn active={tab==='plan'}     onClick={() => setTab('plan')}     icon={<Flame size={21}/>}      label="Today" />
+        <NavBtn active={tab==='progress'} onClick={() => setTab('progress')} icon={<TrendingUp size={21}/>} label="Progress" />
+        <div style={{ flex:1, display:'flex', justifyContent:'center' }}>
+          <button onClick={() => setChatOpen(true)} aria-label="Coach chat" title="Coach chat"
+            style={{ width:54, height:54, marginTop:-26, borderRadius:99, border:`4px solid ${T.bg}`, background:T.accent,
+              display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer' }}>
+            <MessageSquare size={21} color={T.accentInk} />
+          </button>
+        </div>
+        <NavBtn active={tab==='saved'}    onClick={() => setTab('saved')}    icon={<Star size={21}/>}       label="Saved" />
+        <NavBtn active={tab==='settings'} onClick={() => setTab('settings')} icon={<Settings size={21}/>}  label="Settings" />
       </div>
 
       {/* ── add / edit item sheet (plan) ── */}

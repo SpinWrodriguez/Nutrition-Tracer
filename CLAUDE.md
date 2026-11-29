@@ -58,15 +58,15 @@ Photos (meal slot photos + saved meal photos):
 | `src/hooks/useItemSheet.js` | Add/edit item bottom sheet logic |
 | `src/components/App.jsx` | — |
 | `src/components/LoginScreen.jsx` | Two-step login: email → 6-digit code |
-| `src/components/MealCard.jsx` | Day plan meal slot card with photo, items, check |
+| `src/components/MealCard.jsx` | One meal of the day (Workout style, redesign 2026-11-29): uppercase label, meal total, `⋯` (copy meal, AI photo wand, add/change/remove photo) and `+`. One row per item; tapping a row reveals Edit / Save / Ask AI / Remove. The slot photo is a 56px thumbnail. **No eaten-tick** (see `toggleCheck`): a slot with food but unchecked (written by the AI day/week plan) shows "Planned, not eaten yet · Mark eaten". Also exports `SnackChips` — empty optional snack slots fold into a row of "+ snack" chips under the meals |
 | `src/components/AddItemSheet.jsx` | Bottom sheet to add/edit a meal item |
-| `src/components/SettingsTab.jsx` | Weight + waist log, chart markers, goals (incl. "Daily burn without exercise" = `goals.maintenance` and the "Is this number right?" calibration check), backup/restore, account |
-| `src/components/ProgressTab.jsx` | Weekly progress charts |
+| `src/components/SettingsTab.jsx` | Weight + waist log, chart markers, goals (incl. "Daily burn without exercise" = `goals.maintenance` and the "Is this number right?" calibration check), backup/restore, account. Laid out as Workout-style fold-away sections (Body open by default, Goals, Weight chart markers, Appearance = System/Light/Dark, Backup, Account) |
+| `src/components/ProgressTab.jsx` | Workout-style Progress screen with its own week arrows: THIS WEEK deficit card (moved from the old Coach tab: avg deficit, pace, eaten/activity/target cells, verdict, 4-wk scale rate with the marker-in-window warning), weekly averages + weekday/weekend, daily calories (or protein) bars, weight trend (week/month/all, daily faint + 7-day avg purple, marker lines, 4-wk rate; the user asked to keep every element of it), AI insights (summary + day plan), and the "Reading the scale" fold. The streak card was removed |
 | `src/components/SavedMealsTab.jsx` | Saved meals library (star favourites) |
-| `src/components/AiChat.jsx` | "Coach" chat sheet (FAB). `aiDayChat` (gpt-4o, temp 0.4) runs a sports-dietitian persona with the full picture: today's meals + what is LEFT of the targets, today's exercise entries and the explicit NET (burn + exercise − eaten), a day-by-day table for the visible week (eaten, protein, exercise entries, deficit), every exercise entry from the two weeks before, this week's averages/deficit/pace, weekday vs weekend split, weight 7-day avg + 4-wk rate, waist, markers, the saved-meal list and ingredient facts (built in App.jsx `dayContext`). Persona is deliberately strict and blunt at the user's request (2026-09-26). The prompt is principle-based, NOT rule-based, at the user's explicit request (2026-09-27): it explains what each number means (burn setting, logged exercise, eyeballed items, water-shift markers, weekday/weekend split) and tells the model to form its own dietitian's judgement, give verdicts, notice patterns, think in weeks. Do not reintroduce numeric thresholds or scripted verdicts; the user wants the model free to decide from the data |
-| `src/components/GuideTab.jsx` | "Coach" tab — two cards: THIS WEEK (average daily deficit over logged days, kg/wk pace, eaten/exercise/target, a one-line verdict, and the 4-week 7-day-avg scale rate with a warning when a marker sits inside that window) and TODAY (eaten vs target + exercise log with presets), plus one collapsed "Reading the scale" fold. The maintenance input and its calibration check were moved to Settings → Goals (2026-09-20) because they are configuration, not a daily read. Internal tab key stays `guide` (nav label is "Coach") for backwards compat with `nt-show-guide` localStorage |
+| `src/components/AiChat.jsx` | "Coach" chat sheet, opened from the black centre nav button (controlled `open`/`onClose` from App). `aiDayChat` (gpt-4o, temp 0.4) runs a sports-dietitian persona with the full picture: today's meals + what is LEFT of the targets, today's exercise entries and the explicit NET (burn + exercise − eaten), a day-by-day table for the visible week (eaten, protein, exercise entries, deficit), every exercise entry from the two weeks before, this week's averages/deficit/pace, weekday vs weekend split, weight 7-day avg + 4-wk rate, waist, markers, the saved-meal list and ingredient facts (built in App.jsx `dayContext`). Persona is deliberately strict and blunt at the user's request (2026-09-26). The prompt is principle-based, NOT rule-based, at the user's explicit request (2026-09-27): it explains what each number means (burn setting, logged exercise, eyeballed items, water-shift markers, weekday/weekend split) and tells the model to form its own dietitian's judgement, give verdicts, notice patterns, think in weeks. Do not reintroduce numeric thresholds or scripted verdicts; the user wants the model free to decide from the data |
+| `src/components/ActivityCard.jsx` | Exercise log on Today (moved from the removed Coach tab, 2026-11-29). Preset chips fill the form (kcal adjustable) rather than logging straight away. The Coach *tab* no longer exists; `tab === 'guide'` from old state is redirected to Today. The Coach *chat* (AiChat) opens from the black centre button in the nav |
 | `src/components/AnalyzeSheet.jsx` | Photo nutrition analysis sheet |
-| `src/components/ui.jsx` | Shared components: `StatCard`, `MacroGauge`, `NavBtn` |
+| `src/components/ui.jsx` | Shared Workout-style pieces: `ScreenTitle` (big uppercase Archivo title), `RoundBtn`, `Ring` (progress ring showing what is LEFT), `Fold` (fold-away card, open state remembered in `nt-fold-<id>`), `Segmented` (pill filter), `StatCard`, `MacroGauge`, `NavBtn` |
 | `src/api.js` | OpenAI (GPT-4o-mini) for nutrition lookup + photo analysis + AI chat; FatSecret search via proxy |
 | `src/hooks/useUpdateCheck.js` | Polls `version.json` (emitted by the Vite plugin in `vite.config.js`, stamped with `__BUILD_ID__`) on focus/visibility; App shows an "Update available" toast when a newer deploy is live. There is no service worker, so this is the only update signal |
 | `server/fatsecret-proxy.js` | Node.js HTTP server — proxies FatSecret API calls, handles OAuth token, serves `/api/fatsecret/search` and `/api/fatsecret/food` |
@@ -78,13 +78,13 @@ Photos (meal slot photos + saved meal photos):
 ---
 
 ## Design system
-All colors via CSS custom properties, themed per `data-theme` on `<html>`:
-- `green` (default) — dark green accent
-- `blue` — teal accent (`#14776E`); internal key stays `blue` for backwards compatibility with existing `nt-theme` localStorage values, UI label is "Teal"
-
-Tokens accessed via `T.bg`, `T.surface`, `T.accent`, `T.gold`, `T.ok`, `T.over`, etc.
-Fonts: `NF` = Oswald (narrow numbers), `sf` = system sans-serif.
-Themes defined in `index.html` as CSS custom properties.
+The Workout app's design (redesign 2026-11-29, at the user's request — the two apps should read as one). Tokens live in `index.html`, copied from Workout-Tracer `src/index.css`:
+- Light: cool grey page `#e9edf6`, white cards, `--surface-2` `#dde3f1` for inputs/chips, black pill buttons. Dark: near-black page, elevation by lightness. No drop shadows anywhere.
+- Appearance is System / Light / Dark (Settings → Appearance, stored in `nt-appearance`): `data-theme="light"|"dark"` on `<html>`, or no attribute = follow the phone. The dark palette is written twice (media query + `[data-theme="dark"]`). The old Forest/Teal `nt-theme` value is ignored.
+- Colour meaning is shared with Workout: `T.kcal` orange = calories (Workout's volume), `T.protein` teal = protein (strength), `T.weight` purple = body weight. `T.gold` is now an amber used for EST tags and warnings.
+- Old token names still work: `T.accent` is the button fill (black in light, white in dark) and **text on it must be `T.accentInk`, never `'#fff'`**, or it disappears in dark mode. `T.accentLight` = surface-2. `T.scrim` for sheet backdrops.
+- Fonts: `NF` = Archivo (display/numbers), `sf` = Inter, both from `@fontsource-variable` (bundled, as in Workout). `TITLE` and `LABEL` in constants.js are Workout's screen title and small uppercase label.
+- Layout: every tab opens with `ScreenTitle`; nav is Today · Progress · (black Coach chat button) · Saved · Settings.
 
 ---
 
@@ -114,14 +114,14 @@ Ingredients are `savedMeals` entries with `kind: 'ingredient'` and `per` (free-f
 - `addItem(slotKey, item)` — adds item to current day slot
 - `removeItem(slotKey, idx)` — removes item by index
 - `replaceItem(slotKey, idx, item)` — replaces item (edit)
-- `toggleCheck(slotKey)` — marks slot eaten/uneaten
+- `toggleCheck(slotKey)` — marks slot eaten/uneaten. **There is no tick in the UI any more** (the user ticked 755/755 logged meals): `addItem` / `replaceItem` / `setSlotItems` mark the slot eaten, and emptying it via `removeItem` clears the flag. Every eaten-based figure (`eaten`, `weeklyAvg`, `splitAvg`, `calibration`) still reads `checked`. Only the AI day/week plan writes food without checking — MealCard's "Mark eaten" calls this
 - `logWeight(kg)` — adds weight entry for current day. `wStats` also exposes `avg7` (trailing 7-day mean) and `recentPerWk` (4-week rate from 7-day-averaged endpoints, null until there is enough data). Progress draws daily weights faint and the 7-day average bold.
 - `logWaist(cm)` — `data.waist` = `[{ date, cm }]`; `waistStats` gives current, overall and 4-week change. Logged from Settings under the weight input.
 - `splitAvg` — weekday vs weekend average kcal over the last 28 logged days (Progress weekly-averages card).
 - `calibration` — `{ w4, w8, w12 }` implied maintenance from Σeaten − Σexercise − Δkg×7700 over each window (Δkg from 7-day-averaged weight); null when <14 logged days or too few weigh-ins. Shown in Settings → Goals as a plain-language verdict ("looks right" / "looks about N too high"), no Apply button. **Refuses to report** when any `markers` entry falls inside the window (`cal.from`..`cal.to`), because water shifts (creatine, new block) make the scale misread fat change — this is deliberate after the 1777 incident (2026-09-20).
 - `weeklyDeficit` — `{ total, days, kg, avgEaten, avgEx, avgDeficit, paceKgWk }` over logged days of the visible week; drives the Coach THIS WEEK card.
 - `addMarker(date, label)` / `removeMarker(idx)` — `data.markers` = `[{ date, label }]`, drawn as labelled dashed vertical lines on the Progress weight chart (week/month: first point on or after the date; all: the month's point). Managed in Settings → "Weight chart markers". `normalizeData` seeds `[{ 2026-08-31, "Creatine start" }]` once when the field is absent; an empty array is preserved (never re-seeded).
-- `addExercise(name, kcal)` / `removeExercise(idx)` — exercise log for current day. `EXERCISE_PRESETS` in constants.js are chips in the Coach tab that prefill the inputs (Golf 18 holes walking = 1000, etc.). (`data.exercise[date]` = `[{ n, k }]`). Powers the deficit display in GuideTab: deficit = `goals.maintenance` (default 2200) + exercise − eaten. **Deficit-display model** — exercise never raises the eating target or macros, it only deepens the shown deficit. `weeklyDeficit` memo rolls it up across logged days of the week.
+- `addExercise(name, kcal)` / `removeExercise(idx)` — exercise log for current day. `EXERCISE_PRESETS` in constants.js are chips in the Activity card on Today that prefill the inputs (Golf 18 holes walking = 1000, etc.). (`data.exercise[date]` = `[{ n, k }]`). Powers the deficit display on Progress: deficit = `goals.maintenance` (default 2200) + exercise − eaten. **Deficit-display model** — exercise never raises the eating target or macros, it only deepens the shown deficit. `weeklyDeficit` memo rolls it up across logged days of the week.
 - `saveMeal(item, photo?)` — saves to savedMeals library
 - `removeSavedMeal(id)` — removes from library
 - `setSlotPhoto(slotKey, base64)` — sets photo for current day slot
@@ -166,7 +166,7 @@ PORT                    = 3000
 
 ### Frontend (GitHub Pages)
 Push to `main` → GitHub Actions builds (`npm run build`) → deploys to GitHub Pages.
-Build emits `version.json` and stamps `__BUILD_ID__`; `recharts` is split into its own chunk and ProgressTab/GuideTab/AiChat are `React.lazy`, so the initial bundle stays ~340 kB.
+Build emits `version.json` and stamps `__BUILD_ID__`; `recharts` is split into its own chunk and ProgressTab and AiChat are `React.lazy`, so the initial bundle stays ~340 kB.
 Workflow: `.github/workflows/deploy.yml` — injects all `VITE_*` secrets at build time.
 
 ### FatSecret Proxy (Oracle Cloud VM)

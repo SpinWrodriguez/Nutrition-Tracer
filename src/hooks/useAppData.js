@@ -333,13 +333,24 @@ export function useAppData(userId = null) {
 
   /* ── item mutators ── */
 
+  /*
+   * Logging a meal means it was eaten: there is no tick to press any more. Every
+   * add / edit / paste marks the slot eaten, and emptying a slot clears it, so the
+   * averages (which count eaten slots only) keep working with no extra tap. The one
+   * thing that still fills a slot WITHOUT eating it is the AI day/week plan, which
+   * writes items and leaves the slot unchecked — MealCard shows "Planned · Mark eaten".
+   */
+  const withEaten = (d, slot, items) => ({
+    ...d.checked, [day]: { ...(d.checked[day] || {}), [slot]: toArr(items).length > 0 },
+  });
+
   const addItem = (slot, val) =>
     setData(d => {
       const cur = toArr((d.selections[day] || {})[slot]);
       const isNewSkip = typeof val === 'string' && OPT[val]?.skip;
       const next = isNewSkip ? [val] : [...cur.filter(v => !(typeof v === 'string' && OPT[v]?.skip)), val];
       const base = d.selections[day] ? { ...d.selections[day] } : {};
-      return { ...d, selections: { ...d.selections, [day]: { ...base, [slot]: next } } };
+      return { ...d, selections: { ...d.selections, [day]: { ...base, [slot]: next } }, checked: withEaten(d, slot, next) };
     });
 
   const replaceItem = (slot, idx, val) =>
@@ -347,7 +358,7 @@ export function useAppData(userId = null) {
       const arr = [...toArr((d.selections[day] || {})[slot])];
       arr[idx] = val;
       const base = d.selections[day] ? { ...d.selections[day] } : {};
-      return { ...d, selections: { ...d.selections, [day]: { ...base, [slot]: arr } } };
+      return { ...d, selections: { ...d.selections, [day]: { ...base, [slot]: arr } }, checked: withEaten(d, slot, arr) };
     });
 
   const removeItem = (slot, idx) => {
@@ -357,14 +368,16 @@ export function useAppData(userId = null) {
       const arr = [...toArr((d.selections[day] || {})[slot])];
       arr.splice(idx, 1);
       const base = d.selections[day] ? { ...d.selections[day] } : {};
-      return { ...d, selections: { ...d.selections, [day]: { ...base, [slot]: arr } } };
+      // Removing one item of an eaten meal leaves it eaten; emptying it clears the flag.
+      const checked = arr.length ? d.checked : withEaten(d, slot, arr);
+      return { ...d, selections: { ...d.selections, [day]: { ...base, [slot]: arr } }, checked };
     });
   };
 
   const setSlotItems = (slot, items) =>
     setData(d => {
       const base = d.selections[day] ? { ...d.selections[day] } : {};
-      return { ...d, selections: { ...d.selections, [day]: { ...base, [slot]: items } } };
+      return { ...d, selections: { ...d.selections, [day]: { ...base, [slot]: items } }, checked: withEaten(d, slot, items) };
     });
 
   /* ── photo mutators — write to IndexedDB + update local state ── */

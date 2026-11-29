@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { T, NF, inp } from '../constants.js';
+import { T, LABEL, NF, inp } from '../constants.js';
 
 export function LoginScreen({ signIn, signUp }) {
   const [mode,     setMode]     = useState('signin'); // 'signin' | 'signup'
@@ -35,7 +35,7 @@ export function LoginScreen({ signIn, signUp }) {
         <div style={{ background:T.surface, borderRadius:24, padding:'28px 24px',
           boxShadow:'0 4px 24px rgba(0,0,0,0.08)' }}>
 
-          <div style={{ ...NF, fontSize:11, letterSpacing:1.5, color:T.gold, fontWeight:700, marginBottom:20 }}>
+          <div style={{ ...LABEL, marginBottom:20 }}>
             {mode === 'signin' ? 'SIGN IN' : 'CREATE ACCOUNT'}
           </div>
 
@@ -53,7 +53,7 @@ export function LoginScreen({ signIn, signUp }) {
             {error && <div style={{ fontSize:12, color:T.over, marginBottom:12 }}>{error}</div>}
             <button type="submit" disabled={loading}
               style={{ width:'100%', padding:'14px', borderRadius:14, border:'none',
-                background: loading ? T.border : T.accent, color:'#fff',
+                background: loading ? T.border : T.accent, color:T.accentInk,
                 fontSize:15, fontWeight:600, cursor: loading ? 'default' : 'pointer' }}>
               {loading ? '…' : mode === 'signin' ? 'Sign in' : 'Create account'}
             </button>

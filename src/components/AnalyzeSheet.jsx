@@ -116,7 +116,7 @@ export function AnalyzeSheet({ open, slotMeta, onClose, onConfirm, initial = nul
   return (
     <>
       <div onClick={onClose}
-        style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.35)', zIndex:110 }} />
+        style={{ position:'fixed', inset:0, background:T.scrim, zIndex:110 }} />
 
       <div style={{ position:'fixed', bottom:0, left:0, right:0, zIndex:111,
         background:T.surface, borderRadius:'24px 24px 0 0',
@@ -188,8 +188,8 @@ export function AnalyzeSheet({ open, slotMeta, onClose, onConfirm, initial = nul
               <div style={{
                 maxWidth:'82%', padding:'9px 13px', fontSize:13, lineHeight:1.45,
                 borderRadius: m.role === 'user' ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
-                background: m.role === 'user' ? T.accent : T.bg,
-                color: m.role === 'user' ? '#fff' : T.ink,
+                background: m.role === 'user' ? T.accent : T.surface2,
+                color: m.role === 'user' ? T.accentInk : T.ink,
               }}>{m.text}</div>
             </div>
           ))}
@@ -253,7 +253,7 @@ export function AnalyzeSheet({ open, slotMeta, onClose, onConfirm, initial = nul
                 background: canSend ? T.accent : T.border,
                 cursor: canSend ? 'pointer' : 'default',
                 display:'flex', alignItems:'center', justifyContent:'center' }}>
-              <Send size={16} color="#fff" />
+              <Send size={16} color={canSend ? T.accentInk : T.muted} />
             </button>
           </div>
 
@@ -261,7 +261,7 @@ export function AnalyzeSheet({ open, slotMeta, onClose, onConfirm, initial = nul
           {hasEstimate && (
             <button onClick={handleConfirm}
               style={{ width:'100%', padding:'13px', borderRadius:12, border:'none',
-                background:T.ok, color:'#fff', fontSize:14, fontWeight:600, cursor:'pointer',
+                background:T.accent, color:T.accentInk, fontSize:14, fontWeight:600, cursor:'pointer',
                 display:'flex', alignItems:'center', justifyContent:'center', gap:6 }}>
               <Plus size={16} /> {confirmLabel || `Add to ${slotMeta?.label?.toLowerCase()}`}
             </button>

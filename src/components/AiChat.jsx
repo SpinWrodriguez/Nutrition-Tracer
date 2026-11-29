@@ -3,8 +3,8 @@ import { Sparkles, X, Send, Trash2 } from 'lucide-react';
 import { T, sf } from '../constants.js';
 import { aiDayChat } from '../api.js';
 
-export function AiChat({ dayContext }) {
-  const [open,     setOpen]     = useState(false);
+// Opened from the black centre button in the nav (App.jsx), as Workout's coach is.
+export function AiChat({ dayContext, open, onClose }) {
   const [messages, setMessages] = useState([]);
   const [input,    setInput]    = useState('');
   const [loading,  setLoading]  = useState(false);
@@ -42,29 +42,20 @@ export function AiChat({ dayContext }) {
     setLoading(false);
   };
 
-  const close = () => { setOpen(false); };
+  const close = () => onClose?.();
 
   return (
     <>
-      {/* FAB */}
-      <button onClick={() => setOpen(true)} title="Coach chat"
-        style={{ position:'fixed', bottom:76, right:16, zIndex:30,
-          width:46, height:46, borderRadius:'50%', background:T.accent,
-          border:'none', cursor:'pointer', display:'flex', alignItems:'center',
-          justifyContent:'center', boxShadow:'0 3px 14px rgba(0,0,0,0.22)' }}>
-        <Sparkles size={19} color="#fff" />
-      </button>
-
       {/* Backdrop */}
       {open && <div onClick={close}
-        style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.3)', zIndex:100 }} />}
+        style={{ position:'fixed', inset:0, background:T.scrim, zIndex:100 }} />}
 
       {/* Sheet */}
       {open && (
         <div style={{ position:'fixed', bottom:0, left:0, right:0, zIndex:101,
           background:T.surface, borderRadius:'22px 22px 0 0',
           maxHeight:'72vh', display:'flex', flexDirection:'column',
-          boxShadow:'0 -4px 30px rgba(0,0,0,0.14)' }}>
+           }}>
 
           {/* handle + header */}
           <div style={{ padding:'10px 16px 0', flexShrink:0 }}>
@@ -72,7 +63,7 @@ export function AiChat({ dayContext }) {
             <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10,
               paddingBottom:10, borderBottom:`1px solid ${T.border}` }}>
               <div style={{ display:'flex', alignItems:'center', gap:7 }}>
-                <Sparkles size={15} color={T.gold} />
+                <Sparkles size={15} color={T.ink} />
                 <span style={{ fontSize:14, fontWeight:700, color:T.ink }}>Coach</span>
                 <span style={{ fontSize:11, color:T.faint }}>— {dayContext.dayName}</span>
               </div>
@@ -116,8 +107,8 @@ export function AiChat({ dayContext }) {
                 display:'flex', justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
                 <div style={{ maxWidth:'82%', padding:'9px 13px', fontSize:14, lineHeight:1.5,
                   borderRadius: m.role === 'user' ? '16px 16px 3px 16px' : '16px 16px 16px 3px',
-                  background: m.role === 'user' ? T.accent : T.bg,
-                  color: m.role === 'user' ? '#fff' : T.ink, ...sf }}>
+                  background: m.role === 'user' ? T.accent : T.surface2,
+                  color: m.role === 'user' ? T.accentInk : T.ink, ...sf }}>
                   {m.text}
                 </div>
               </div>
@@ -144,8 +135,8 @@ export function AiChat({ dayContext }) {
               placeholder="Ask your coach…"
               rows={1}
               style={{ flex:1, padding:'9px 13px', borderRadius:13, border:`1.5px solid ${T.border}`,
-                fontSize:14, color:T.ink, background:T.bg, resize:'none', outline:'none',
-                fontFamily:'ui-sans-serif,system-ui,sans-serif', lineHeight:1.4,
+                color:T.ink, background:T.surface2, resize:'none', outline:'none',
+                ...sf, fontSize:16, lineHeight:1.4,
                 maxHeight:90, overflowY:'auto' }} />
             <button onClick={() => send()} disabled={!input.trim() || loading}
               style={{ width:38, height:38, borderRadius:11, border:'none', flexShrink:0,
@@ -153,7 +144,7 @@ export function AiChat({ dayContext }) {
                 cursor: input.trim() && !loading ? 'pointer' : 'default',
                 display:'flex', alignItems:'center', justifyContent:'center',
                 transition:'background 0.15s' }}>
-              <Send size={15} color="#fff" />
+              <Send size={15} color={input.trim() && !loading ? T.accentInk : T.muted} />
             </button>
           </div>
         </div>

@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { Plus, X, Download, Upload, CheckCircle, AlertCircle, LogOut } from 'lucide-react';
-import { T, NF, inp, localDateISO } from '../constants.js';
-import { StatCard } from './ui.jsx';
+import { T, LABEL, NF, inp, localDateISO } from '../constants.js';
+import { StatCard, Fold, ScreenTitle, Segmented } from './ui.jsx';
 
-export function SettingsTab({ wInput, setWInput, day, logWeight, wStats, waistInput, setWaistInput, logWaist, waistStats, markers = [], addMarker, removeMarker, calibration, goals, updateGoals, theme, toggleTheme, showGuide, toggleGuide, getQuickBackup, getArchiveBackup, importData, userEmail, onSignOut }) {
+export function SettingsTab({ wInput, setWInput, day, logWeight, wStats, waistInput, setWaistInput, logWaist, waistStats, markers = [], addMarker, removeMarker, calibration, goals, updateGoals, appearance, setAppearance, getQuickBackup, getArchiveBackup, importData, userEmail, onSignOut }) {
   const fileRef = useRef(null);
   const [calWin, setCalWin] = useState('w8');
   const [markerLabel, setMarkerLabel] = useState('');
@@ -88,13 +88,12 @@ export function SettingsTab({ wInput, setWInput, day, logWeight, wStats, waistIn
   };
 
   return (
-    <div style={{ padding:'16px 16px 8px' }}>
+    <div style={{ padding:'0 16px 8px' }}>
+      <ScreenTitle title="Settings" />
 
-      {/* weigh-in */}
-      <div style={{ background:T.surface, borderRadius:20, padding:'16px 18px', marginBottom:12, boxShadow:'0 1px 8px rgba(0,0,0,0.06)' }}>
-        <div style={{ ...NF, fontSize:11, letterSpacing:1.5, color:T.gold, fontWeight:700, marginBottom:10 }}>LOG WEIGHT</div>
-        <div style={{ fontSize:12, color:T.muted, marginBottom:10, background:T.bg, borderRadius:10, padding:'7px 12px' }}>
-          Logging for <b style={{ color:T.ink }}>{dayLabel}</b> — switch day to log a different day
+      <Fold title="Body" sub={wStats ? `${wStats.current.toFixed(1)} kg${wStats.avg7 != null ? ` · 7-day avg ${wStats.avg7.toFixed(1)}` : ''}${waistStats ? ` · waist ${waistStats.current} cm` : ''}` : 'Weight and waist'} defaultOpen id="body">
+        <div style={{ fontSize:12.5, color:T.muted, marginBottom:10 }}>
+          Logging for <b style={{ color:T.ink }}>{dayLabel}</b>. Pick another day on Today to log that day.
         </div>
         <div style={{ display:'flex', gap:8, alignItems:'center', marginBottom:6 }}>
           <input value={wInput} onChange={e => setWInput(e.target.value)}
@@ -103,8 +102,8 @@ export function SettingsTab({ wInput, setWInput, day, logWeight, wStats, waistIn
             style={{ ...inp, flex:1 }} />
           <span style={{ color:T.muted, fontSize:14, flexShrink:0 }}>kg</span>
           <button onClick={logWeight}
-            style={{ flexShrink:0, padding:'12px 18px', borderRadius:12, border:'none',
-              background:T.accent, color:'#fff', fontSize:14, fontWeight:600, cursor:'pointer',
+            style={{ flexShrink:0, padding:'12px 18px', borderRadius:99, border:'none',
+              background:T.accent, color:T.accentInk, fontSize:14, fontWeight:700, cursor:'pointer',
               display:'flex', alignItems:'center', gap:5 }}>
             <Plus size={16} /> Log
           </button>
@@ -132,7 +131,7 @@ export function SettingsTab({ wInput, setWInput, day, logWeight, wStats, waistIn
         })()}
 
         {/* waist — unaffected by creatine / glycogen water, so it keeps moving when the scale stalls */}
-        <div style={{ marginTop:14, paddingTop:12, borderTop:`1px dashed ${T.border}` }}>
+        <div style={{ marginTop:14, paddingTop:12, borderTop:`1px solid ${T.border}` }}>
           <div style={{ display:'flex', gap:8, alignItems:'center' }}>
             <span style={{ fontSize:13, color:T.muted, flexShrink:0 }}>Waist</span>
             <input value={waistInput} onChange={e => setWaistInput(e.target.value)}
@@ -141,8 +140,8 @@ export function SettingsTab({ wInput, setWInput, day, logWeight, wStats, waistIn
               style={{ ...inp, flex:1, padding:'9px 12px', fontSize:15 }} />
             <span style={{ color:T.muted, fontSize:13, flexShrink:0 }}>cm</span>
             <button onClick={logWaist}
-              style={{ flexShrink:0, padding:'9px 14px', borderRadius:10, border:`1.5px solid ${T.accent}`,
-                background:'transparent', color:T.accent, fontSize:13, fontWeight:600, cursor:'pointer' }}>
+              style={{ flexShrink:0, padding:'10px 14px', borderRadius:99, border:'none',
+                background:T.surface2, color:T.ink, fontSize:13, fontWeight:700, cursor:'pointer' }}>
               Log
             </button>
           </div>
@@ -155,11 +154,90 @@ export function SettingsTab({ wInput, setWInput, day, logWeight, wStats, waistIn
             </div>
           )}
         </div>
-      </div>
+      </Fold>
 
-      {/* weight-chart markers */}
-      <div style={{ background:T.surface, borderRadius:20, padding:'16px 18px', marginBottom:12, boxShadow:'0 1px 8px rgba(0,0,0,0.06)' }}>
-        <div style={{ ...NF, fontSize:11, letterSpacing:1.5, color:T.gold, fontWeight:700, marginBottom:6 }}>WEIGHT CHART MARKERS</div>
+      <Fold title="Goals" sub={`${goals.kcal} kcal · ${goals.protein} g protein · burn ${goals.maintenance ?? '—'}`} id="goals">
+
+        <div style={{ display:'flex', gap:8, marginBottom:14 }}>
+          {['calorie', 'protein'].map(f => (
+            <button key={f} onClick={() => updateGoals({ focus: f })}
+              style={{ flex:1, padding:'10px 0', borderRadius:99, border:'none',
+                background: goals.focus === f ? T.accent : T.surface2,
+                color: goals.focus === f ? T.accentInk : T.ink,
+                fontSize:13, fontWeight:600, cursor:'pointer' }}>
+              {f === 'calorie' ? 'Calorie focused' : 'Protein focused'}
+            </button>
+          ))}
+        </div>
+
+        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
+          {[
+            { key:'kcal',    label:'Calories', unit:'kcal' },
+            { key:'protein', label:'Protein',  unit:'g'    },
+            { key:'carbs',   label:'Carbs',    unit:'g'    },
+            { key:'fat',     label:'Fat',      unit:'g'    },
+          ].map(({ key, label, unit }) => (
+            <div key={key}>
+              <div style={{ fontSize:11, color:T.muted, marginBottom:4, fontWeight:500 }}>{label} ({unit})</div>
+              <input type="text" inputMode="numeric"
+                value={goals[key] ?? ''}
+                onChange={e => { const v = parseInt(e.target.value); if (!isNaN(v) && v >= 0) updateGoals({ [key]: v }); }}
+                style={{ ...inp, padding:'9px 12px', fontSize:15 }}
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* daily burn (maintenance) — the number every deficit figure in Coach rests on */}
+        <div style={{ marginTop:14, paddingTop:12, borderTop:`1px solid ${T.border}` }}>
+          <div style={{ fontSize:11, color:T.muted, marginBottom:4, fontWeight:500 }}>Daily burn without exercise (kcal)</div>
+          <input type="text" inputMode="numeric" value={goals.maintenance ?? ''}
+            onChange={e => { const v = parseInt(e.target.value); if (!isNaN(v) && v >= 0) updateGoals({ maintenance: v }); }}
+            style={{ ...inp, padding:'9px 12px', fontSize:15 }} />
+          <div style={{ fontSize:11, color:T.faint, marginTop:4 }}>
+            Coach's deficit = this + logged exercise − eaten. Exercise never raises the eating target.
+          </div>
+
+          {/* reality check: what your own intake, exercise and 7-day-avg scale imply */}
+          {calibration && (calibration.w4 || calibration.w8 || calibration.w12) && (() => {
+            const cal = calibration[calWin];
+            const inWindow = cal ? markers.filter(m => m.date >= cal.from && m.date <= cal.to) : [];
+            const diff = cal ? cal.maint - (goals.maintenance || 0) : null;
+            const fmt = d => new Date(d + 'T12:00:00').toLocaleDateString('en-AU', { day:'numeric', month:'short' });
+            let verdict = null;
+            if (cal && !inWindow.length) {
+              if (Math.abs(diff) < 100) verdict = { color:T.ok, text:`Your setting looks right. Your scale over the last ${cal.windowDays / 7} weeks implies about ${cal.maint.toLocaleString()}.` };
+              else verdict = { color:T.gold, text:`Your setting looks about ${Math.abs(diff)} too ${diff < 0 ? 'high' : 'low'}. Your scale over the last ${cal.windowDays / 7} weeks implies about ${cal.maint.toLocaleString()}. Edit the number above if this holds for two checks in a row.` };
+            }
+            return (
+              <div style={{ marginTop:10, background:T.surface2, borderRadius:12, padding:'10px 12px' }}>
+                <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:6 }}>
+                  <div style={{ fontSize:11, color:T.muted, fontWeight:600 }}>Is this number right?</div>
+                  <div style={{ display:'flex', gap:4 }}>
+                    {[['w4','4 wk'],['w8','8 wk'],['w12','12 wk']].map(([k, l]) => (
+                      <button key={k} onClick={() => setCalWin(k)} disabled={!calibration[k]}
+                        style={{ padding:'3px 9px', borderRadius:99, fontSize:10.5, fontWeight:600, cursor: calibration[k] ? 'pointer' : 'default',
+                          border:'none', background: calWin === k ? T.accent : T.surface,
+                          color: !calibration[k] ? T.faint : calWin === k ? T.accentInk : T.muted }}>{l}</button>
+                    ))}
+                  </div>
+                </div>
+                {!cal ? (
+                  <div style={{ fontSize:12, color:T.muted }}>Not enough logged days and weigh-ins in this window yet.</div>
+                ) : inWindow.length ? (
+                  <div style={{ fontSize:12, color:T.muted, lineHeight:1.5 }}>
+                    Can't check this window: <b style={{ color:T.gold }}>"{inWindow[0].label}"</b> ({fmt(inWindow[0].date)}) is inside it, and water shifts make the scale misread fat change. Try a window that starts after it, or wait.
+                  </div>
+                ) : (
+                  <div style={{ fontSize:12, color:T.ink, lineHeight:1.5, paddingLeft:8, borderLeft:`3px solid ${verdict.color}` }}>{verdict.text}</div>
+                )}
+              </div>
+            );
+          })()}
+        </div>
+      </Fold>
+
+      <Fold title="Weight chart markers" sub={markers.length ? `${markers.length} marker${markers.length === 1 ? '' : 's'} · ${markers[markers.length - 1].label}` : 'None'} id="markers">
         <div style={{ fontSize:12, color:T.muted, marginBottom:10 }}>
           Flag events that shift the scale without changing fat: starting creatine, a new training block, travel.
         </div>
@@ -186,156 +264,34 @@ export function SettingsTab({ wInput, setWInput, day, logWeight, wStats, waistIn
             placeholder="Label" style={{ ...inp, flex:1, minWidth:0 }} />
           <button onClick={submitMarker} disabled={!markerLabel.trim()}
             style={{ flexShrink:0, padding:'12px 14px', borderRadius:12, border:'none',
-              background: markerLabel.trim() ? T.accent : T.border, color:'#fff', fontSize:14, fontWeight:600,
+              background: markerLabel.trim() ? T.accent : T.surface2, color: markerLabel.trim() ? T.accentInk : T.faint, fontSize:14, fontWeight:600,
               cursor: markerLabel.trim() ? 'pointer' : 'default', display:'flex', alignItems:'center' }}>
             <Plus size={16} />
           </button>
         </div>
-      </div>
+      </Fold>
 
-      {/* goals & focus */}
-      <div style={{ background:T.surface, borderRadius:20, padding:'16px 18px', marginBottom:12, boxShadow:'0 1px 8px rgba(0,0,0,0.06)' }}>
-        <div style={{ ...NF, fontSize:11, letterSpacing:1.5, color:T.gold, fontWeight:700, marginBottom:12 }}>GOALS & FOCUS</div>
+      <Fold title="Appearance" sub={appearance === 'system' ? 'System' : appearance === 'light' ? 'Light' : 'Dark'} id="appearance">
+        <p style={{ fontSize:12.5, color:T.muted, marginBottom:10, lineHeight:1.5 }}>System follows your phone, like the Workout app.</p>
+        <Segmented value={appearance} onChange={setAppearance}
+          options={[['system','System'],['light','Light'],['dark','Dark']]} />
+      </Fold>
 
-        <div style={{ display:'flex', gap:8, marginBottom:14 }}>
-          {['calorie', 'protein'].map(f => (
-            <button key={f} onClick={() => updateGoals({ focus: f })}
-              style={{ flex:1, padding:'9px 0', borderRadius:12, border:`1.5px solid ${goals.focus === f ? T.accent : T.border}`,
-                background: goals.focus === f ? T.accentLight : 'transparent',
-                color: goals.focus === f ? T.accent : T.muted,
-                fontSize:13, fontWeight:600, cursor:'pointer' }}>
-              {f === 'calorie' ? 'Calorie focused' : 'Protein focused'}
-            </button>
-          ))}
-        </div>
-
-        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
-          {[
-            { key:'kcal',    label:'Calories', unit:'kcal' },
-            { key:'protein', label:'Protein',  unit:'g'    },
-            { key:'carbs',   label:'Carbs',    unit:'g'    },
-            { key:'fat',     label:'Fat',      unit:'g'    },
-          ].map(({ key, label, unit }) => (
-            <div key={key}>
-              <div style={{ fontSize:11, color:T.muted, marginBottom:4, fontWeight:500 }}>{label} ({unit})</div>
-              <input type="text" inputMode="numeric"
-                value={goals[key] ?? ''}
-                onChange={e => { const v = parseInt(e.target.value); if (!isNaN(v) && v >= 0) updateGoals({ [key]: v }); }}
-                style={{ ...inp, padding:'9px 12px', fontSize:15 }}
-              />
-            </div>
-          ))}
-        </div>
-
-        {/* daily burn (maintenance) — the number every deficit figure in Coach rests on */}
-        <div style={{ marginTop:14, paddingTop:12, borderTop:`1px dashed ${T.border}` }}>
-          <div style={{ fontSize:11, color:T.muted, marginBottom:4, fontWeight:500 }}>Daily burn without exercise (kcal)</div>
-          <input type="text" inputMode="numeric" value={goals.maintenance ?? ''}
-            onChange={e => { const v = parseInt(e.target.value); if (!isNaN(v) && v >= 0) updateGoals({ maintenance: v }); }}
-            style={{ ...inp, padding:'9px 12px', fontSize:15 }} />
-          <div style={{ fontSize:11, color:T.faint, marginTop:4 }}>
-            Coach's deficit = this + logged exercise − eaten. Exercise never raises the eating target.
-          </div>
-
-          {/* reality check: what your own intake, exercise and 7-day-avg scale imply */}
-          {calibration && (calibration.w4 || calibration.w8 || calibration.w12) && (() => {
-            const cal = calibration[calWin];
-            const inWindow = cal ? markers.filter(m => m.date >= cal.from && m.date <= cal.to) : [];
-            const diff = cal ? cal.maint - (goals.maintenance || 0) : null;
-            const fmt = d => new Date(d + 'T12:00:00').toLocaleDateString('en-AU', { day:'numeric', month:'short' });
-            let verdict = null;
-            if (cal && !inWindow.length) {
-              if (Math.abs(diff) < 100) verdict = { color:T.ok, text:`Your setting looks right. Your scale over the last ${cal.windowDays / 7} weeks implies about ${cal.maint.toLocaleString()}.` };
-              else verdict = { color:T.gold, text:`Your setting looks about ${Math.abs(diff)} too ${diff < 0 ? 'high' : 'low'}. Your scale over the last ${cal.windowDays / 7} weeks implies about ${cal.maint.toLocaleString()}. Edit the number above if this holds for two checks in a row.` };
-            }
-            return (
-              <div style={{ marginTop:10, background:T.bg, borderRadius:10, padding:'10px 12px' }}>
-                <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:6 }}>
-                  <div style={{ fontSize:11, color:T.muted, fontWeight:600 }}>Is this number right?</div>
-                  <div style={{ display:'flex', gap:4 }}>
-                    {[['w4','4 wk'],['w8','8 wk'],['w12','12 wk']].map(([k, l]) => (
-                      <button key={k} onClick={() => setCalWin(k)} disabled={!calibration[k]}
-                        style={{ padding:'2px 8px', borderRadius:20, fontSize:10, fontWeight:600, cursor: calibration[k] ? 'pointer' : 'default',
-                          border:`1px solid ${calWin === k ? T.accent : T.border}`, background: calWin === k ? T.accentLight : 'transparent',
-                          color: !calibration[k] ? T.faint : calWin === k ? T.accent : T.muted }}>{l}</button>
-                    ))}
-                  </div>
-                </div>
-                {!cal ? (
-                  <div style={{ fontSize:12, color:T.muted }}>Not enough logged days and weigh-ins in this window yet.</div>
-                ) : inWindow.length ? (
-                  <div style={{ fontSize:12, color:T.muted, lineHeight:1.5 }}>
-                    Can't check this window: <b style={{ color:T.gold }}>"{inWindow[0].label}"</b> ({fmt(inWindow[0].date)}) is inside it, and water shifts make the scale misread fat change. Try a window that starts after it, or wait.
-                  </div>
-                ) : (
-                  <div style={{ fontSize:12, color:T.ink, lineHeight:1.5, paddingLeft:8, borderLeft:`3px solid ${verdict.color}` }}>{verdict.text}</div>
-                )}
-              </div>
-            );
-          })()}
-        </div>
-      </div>
-
-      {/* theme */}
-      <div style={{ background:T.surface, borderRadius:20, padding:'16px 18px', boxShadow:'0 1px 8px rgba(0,0,0,0.06)' }}>
-        <div style={{ ...NF, fontSize:11, letterSpacing:1.5, color:T.gold, fontWeight:700, marginBottom:12 }}>THEME</div>
-        <div style={{ display:'flex', gap:8 }}>
-          {[
-            { key:'green', label:'Forest', accent:'#1C4230', bg:'#F6F6F2' },
-            { key:'blue',  label:'Teal',   accent:'#14776E', bg:'#E3FBFA' },
-          ].map(t => (
-            <button key={t.key} onClick={() => theme !== t.key && toggleTheme()}
-              style={{ flex:1, padding:'12px', borderRadius:14, cursor:'pointer',
-                border:`2px solid ${theme === t.key ? T.accent : T.border}`,
-                background: theme === t.key ? T.accentLight : 'transparent',
-                display:'flex', alignItems:'center', gap:10 }}>
-              <div style={{ width:28, height:28, borderRadius:8, background:t.accent, flexShrink:0,
-                boxShadow:`inset 0 -6px 0 ${t.bg}22` }} />
-              <span style={{ fontSize:13, fontWeight:600, color: theme === t.key ? T.accent : T.muted }}>{t.label}</span>
-              {theme === t.key && <span style={{ marginLeft:'auto', fontSize:11, color:T.accent }}>✓</span>}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* coach tab toggle */}
-      <div style={{ background:T.surface, borderRadius:20, padding:'16px 18px', marginTop:12, boxShadow:'0 1px 8px rgba(0,0,0,0.06)' }}>
-        <div style={{ ...NF, fontSize:11, letterSpacing:1.5, color:T.gold, fontWeight:700, marginBottom:6 }}>COACH TAB</div>
-        <p style={{ fontSize:12, color:T.muted, marginBottom:12, lineHeight:1.5 }}>
-          Show or hide the Coach tab (live deficit + fat-loss field guide) in the navigation bar.
-        </p>
-        <div style={{ display:'flex', gap:8 }}>
-          {[{ key:true, label:'Visible' }, { key:false, label:'Hidden' }].map(({ key, label }) => (
-            <button key={String(key)} onClick={() => showGuide !== key && toggleGuide()}
-              style={{ flex:1, padding:'12px', borderRadius:14, cursor:'pointer',
-                border:`2px solid ${showGuide === key ? T.accent : T.border}`,
-                background: showGuide === key ? T.accentLight : 'transparent',
-                fontSize:13, fontWeight:600,
-                color: showGuide === key ? T.accent : T.muted }}>
-              {label}
-              {showGuide === key && <span style={{ marginLeft:8, fontSize:11 }}>✓</span>}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* data backup */}
-      <div style={{ background:T.surface, borderRadius:20, padding:'16px 18px', marginTop:12, boxShadow:'0 1px 8px rgba(0,0,0,0.06)' }}>
-        <div style={{ ...NF, fontSize:11, letterSpacing:1.5, color:T.gold, fontWeight:700, marginBottom:6 }}>DATA BACKUP</div>
+      <Fold title="Backup" sub='Export or restore your data' id="backup">
         <p style={{ fontSize:12, color:T.muted, marginBottom:12, lineHeight:1.5 }}>
           <b style={{ color:T.ink }}>Quick backup</b> saves text data only — photos stay in Supabase and re-sync on next login.{' '}
           <b style={{ color:T.ink }}>Archive</b> packages everything into a ZIP for full offline restoration.
         </p>
         <div style={{ display:'flex', gap:8, marginBottom:8 }}>
           <button onClick={handleQuickBackup}
-            style={{ flex:1, padding:'12px', borderRadius:12, border:`1.5px solid ${T.border}`,
-              background:'transparent', cursor:'pointer', display:'flex', alignItems:'center',
+            style={{ flex:1, padding:'12px', borderRadius:99, border:'none',
+              background:T.surface2, cursor:'pointer', display:'flex', alignItems:'center',
               justifyContent:'center', gap:7, fontSize:13, fontWeight:600, color:T.ink }}>
-            <Download size={15} color={T.accentSoft} /> Quick Backup
+            <Download size={15} /> Quick Backup
           </button>
           <button onClick={handleArchiveBackup} disabled={importStatus === 'archive'}
-            style={{ flex:1, padding:'12px', borderRadius:12, border:`1.5px solid ${T.border}`,
-              background:'transparent', cursor: importStatus === 'archive' ? 'default' : 'pointer',
+            style={{ flex:1, padding:'12px', borderRadius:99, border:'none',
+              background:T.surface2, cursor: importStatus === 'archive' ? 'default' : 'pointer',
               display:'flex', alignItems:'center', justifyContent:'center', gap:7,
               fontSize:13, fontWeight:600, color: importStatus === 'archive' ? T.faint : T.ink }}>
             <Download size={15} color={importStatus === 'archive' ? T.faint : T.accentSoft} />
@@ -343,10 +299,10 @@ export function SettingsTab({ wInput, setWInput, day, logWeight, wStats, waistIn
           </button>
         </div>
         <button onClick={() => fileRef.current?.click()}
-          style={{ width:'100%', padding:'12px', borderRadius:12, border:'none',
+          style={{ width:'100%', padding:'12px', borderRadius:99, border:'none',
             background:T.accent, cursor:'pointer', display:'flex', alignItems:'center',
-            justifyContent:'center', gap:7, fontSize:13, fontWeight:600, color:'#fff' }}>
-          <Upload size={15} color="#fff" /> Restore backup
+            justifyContent:'center', gap:7, fontSize:13, fontWeight:700, color:T.accentInk }}>
+          <Upload size={15} /> Restore backup
         </button>
         <input ref={fileRef} type="file" accept=".json,.zip" style={{ display:'none' }} onChange={handleUpload} />
         {importStatus === 'ok' && (
@@ -359,22 +315,20 @@ export function SettingsTab({ wInput, setWInput, day, logWeight, wStats, waistIn
             <AlertCircle size={14} /> Invalid file — make sure it's a Nutrition Tracer backup
           </div>
         )}
-      </div>
+      </Fold>
 
-      {/* account */}
       {userEmail && (
-        <div style={{ background:T.surface, borderRadius:20, padding:'16px 18px', marginTop:12, boxShadow:'0 1px 8px rgba(0,0,0,0.06)' }}>
-          <div style={{ ...NF, fontSize:11, letterSpacing:1.5, color:T.gold, fontWeight:700, marginBottom:12 }}>ACCOUNT</div>
+        <Fold title="Account" sub="Signed in" id="account">
           <div style={{ fontSize:13, color:T.muted, marginBottom:14 }}>
             Signed in as <b style={{ color:T.ink }}>{userEmail}</b>
           </div>
           <button onClick={onSignOut}
-            style={{ width:'100%', padding:'12px', borderRadius:12, border:`1.5px solid ${T.border}`,
-              background:'transparent', cursor:'pointer', display:'flex', alignItems:'center',
+            style={{ width:'100%', padding:'12px', borderRadius:99, border:'none',
+              background:T.surface2, cursor:'pointer', display:'flex', alignItems:'center',
               justifyContent:'center', gap:7, fontSize:13, fontWeight:600, color:T.over }}>
             <LogOut size={15} /> Sign out
           </button>
-        </div>
+        </Fold>
       )}
     </div>
   );

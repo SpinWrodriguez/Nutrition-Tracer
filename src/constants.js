@@ -14,10 +14,21 @@ export const T = {
   ok:          'var(--ok)',
   over:        'var(--over)',
   blue:        'var(--blue)',
+  surface2:    'var(--surface-2)',
+  accentInk:   'var(--accent-ink)',
+  kcal:        'var(--kcal)',
+  protein:     'var(--protein)',
+  weight:      'var(--weight)',
+  scrim:       'var(--scrim)',
 };
 
-export const NF = { fontFamily: "'Oswald','Arial Narrow',system-ui,sans-serif", fontVariantNumeric: 'tabular-nums' };
-export const sf = { fontFamily: 'ui-sans-serif,system-ui,sans-serif' };
+// Display face (numbers, titles): Archivo, as in the Workout app. Body: Inter.
+export const NF = { fontFamily: "'Archivo Variable','Archivo','Arial Narrow',system-ui,sans-serif", fontVariantNumeric: 'tabular-nums' };
+export const sf = { fontFamily: "'Inter Variable','Inter',system-ui,-apple-system,sans-serif" };
+// Workout's screen title: Archivo 800, uppercase, tight.
+export const TITLE = { ...NF, fontWeight: 800, fontSize: 30, lineHeight: 1, letterSpacing: '-0.01em', textTransform: 'uppercase' };
+// Workout's small label: 11px, bold, tracked, uppercase, dim.
+export const LABEL = { fontSize: 11, fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase', color: 'var(--muted)' };
 
 /* ── persistence key ── */
 export const STORE = 'nt-v2';
@@ -136,10 +147,11 @@ export const isSkipOnly = items => {
   return arr.length === 0 || arr.every(v => one(v)?.skip);
 };
 
+// Workout's input: a filled chip, no outline. 16px so iOS does not zoom on focus.
 export const inp = {
-  padding: '12px 14px', borderRadius: 12, border: `1.5px solid ${T.border}`,
-  fontSize: 16, color: T.ink, outline: 'none', background: T.surface, width: '100%',
-  fontFamily: 'ui-sans-serif,system-ui,sans-serif',
+  padding: '12px 14px', borderRadius: 12, border: '1.5px solid transparent',
+  fontSize: 16, color: T.ink, outline: 'none', background: T.surface2, width: '100%',
+  fontFamily: "'Inter Variable','Inter',system-ui,-apple-system,sans-serif",
 };
 
 /* ── AFCD search ── */

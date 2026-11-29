@@ -3,13 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="theme-color" content="#1C4230" />
+    <meta name="theme-color" content="#e9edf6" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Nutrition Tracer</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <style>
       *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
       html, body, #root { height: 100%; }
@@ -22,41 +19,93 @@
       input, textarea, select { font-family: inherit; }
       button { font-family: inherit; }
 
-      /* ── Green theme (default) ── */
-      :root, [data-theme="green"] {
-        --bg:           #F6F6F2;
-        --surface:      #FFFFFF;
-        --border:       #ECEAE4;
-        --ink:          #1A231C;
-        --muted:        #7A8A7A;
-        --faint:        #B0BAB0;
-        --accent:       #1C4230;
-        --accent-soft:  #2E6244;
-        --accent-light: #EBF3ED;
-        --gold:         #B8862A;
-        --gold-light:   #FAF4E4;
-        --ok:           #2A7A50;
-        --over:         #C0392B;
-        --blue:         #1A4A7A;
+      /*
+       * The Workout app's palette (Workout-Tracer src/index.css), so the two apps
+       * read as one. Light: cool grey page, white cards, black pill buttons.
+       * Dark: near-black page, elevation by lightness. Colours carry the same
+       * meaning in both apps: orange = calories (Workout's volume), teal =
+       * protein (strength), purple = body weight.
+       *
+       * The old names stay (--accent, --gold, ...) so every component that reads
+       * T.accent keeps working; --accent is now the black (white in dark) button
+       * fill and --accent-ink the text on it.
+       *
+       * Appearance is System / Light / Dark: data-theme="light" | "dark" on
+       * <html>, or no attribute for System. The dark values are written twice,
+       * once for the OS setting and once for the explicit choice.
+       */
+      :root {
+        --bg:           #e9edf6;
+        --surface:      #ffffff;
+        --surface-2:    #dde3f1;
+        --border:       #ccd4e6;
+        --ink:          #0a0a0a;
+        --muted:        #5f5f6a;
+        --faint:        #a0a0a8;
+        --accent:       #0a0a0a;
+        --accent-ink:   #ffffff;
+        --accent-soft:  #0a0a0a;
+        --accent-light: #dde3f1;
+        --kcal:         #c1500f;
+        --protein:      #0b7c8c;
+        --weight:       #6841d6;
+        --gold:         #8a5a06;
+        --gold-light:   #f6ecd6;
+        --ok:           #1f7a4a;
+        --over:         #9e2626;
+        --blue:         #1d4ed8;
+        --scrim:        rgba(0,0,0,0.32);
+        color-scheme: light;
       }
-
-      /* ── Teal theme ── */
-      [data-theme="blue"] {
-        --bg:           #E3FBFA;
-        --surface:      #FFFFFF;
-        --border:       #CFF0EE;
-        --ink:          #1B3230;
-        --muted:        #4F7573;
-        --faint:        #7FA9A6;
-        --accent:       #14776E;
-        --accent-soft:  #158079;
-        --accent-light: #DFF7F5;
-        --gold:         #B8862A;
-        --gold-light:   #FAF4E4;
-        --ok:           #2A7A50;
-        --over:         #C0392B;
-        --blue:         #4A6880;
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg:           #0a0a0a;
+          --surface:      #171717;
+          --surface-2:    #242424;
+          --border:       #2e2e2e;
+          --ink:          #ffffff;
+          --muted:        #8e8e93;
+          --faint:        #5a5a5e;
+          --accent:       #ffffff;
+          --accent-ink:   #0a0a0a;
+          --accent-soft:  #ffffff;
+          --accent-light: #242424;
+          --kcal:         #ff8a5b;
+          --protein:      #4fd1e0;
+          --weight:       #a78bfa;
+          --gold:         #e8a020;
+          --gold-light:   #2e2615;
+          --ok:           #4cc38a;
+          --over:         #ff6b6b;
+          --blue:         #6b9cff;
+          --scrim:        rgba(0,0,0,0.72);
+          color-scheme: dark;
+        }
       }
+      :root[data-theme="dark"] {
+        --bg:           #0a0a0a;
+        --surface:      #171717;
+        --surface-2:    #242424;
+        --border:       #2e2e2e;
+        --ink:          #ffffff;
+        --muted:        #8e8e93;
+        --faint:        #5a5a5e;
+        --accent:       #ffffff;
+        --accent-ink:   #0a0a0a;
+        --accent-soft:  #ffffff;
+        --accent-light: #242424;
+        --kcal:         #ff8a5b;
+        --protein:      #4fd1e0;
+        --weight:       #a78bfa;
+        --gold:         #e8a020;
+        --gold-light:   #2e2615;
+        --ok:           #4cc38a;
+        --over:         #ff6b6b;
+        --blue:         #6b9cff;
+        --scrim:        rgba(0,0,0,0.72);
+        color-scheme: dark;
+      }
+      body { color: var(--ink); font-family: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; }
     </style>
   </head>
   <body>

@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { X, Wand2, ImagePlus, Pencil, Plus, Search } from 'lucide-react';
-import { T, NF, sf, inp, SLOTS, pickItemMeta, parseBasis } from '../constants.js';
+import { T, LABEL, NF, sf, inp, SLOTS, pickItemMeta, parseBasis } from '../constants.js';
 import { generateFoodPhoto, compressImage } from '../api.js';
 
 const SHORT_LABEL = {
@@ -12,7 +12,7 @@ const SHORT_LABEL = {
   snack:          'Eve snack',
 };
 
-export function SavedMealsTab({ savedMeals, removeSavedMeal, setSavedMealPhoto, addItem, setSlotPhoto, onOpenAddSheet, onEditSavedMeal, onViewAnalysis }) {
+export function SavedMealsTab({ title, savedMeals, removeSavedMeal, setSavedMealPhoto, addItem, setSlotPhoto, onOpenAddSheet, onEditSavedMeal, onViewAnalysis }) {
   const [generatingId, setGeneratingId] = useState(null);
   const [genErr,       setGenErr]       = useState(null);
   const [added,        setAdded]        = useState({});
@@ -65,24 +65,25 @@ export function SavedMealsTab({ savedMeals, removeSavedMeal, setSavedMealPhoto, 
   };
 
   return (
-    <div style={{ padding: '16px 16px 8px' }}>
+    <div style={{ padding: '0 16px 8px' }}>
+      {title}
 
       {/* header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <div style={{ ...NF, fontSize: 11, letterSpacing: 1.5, color: T.gold, fontWeight: 700 }}>
+        <div style={{ ...LABEL }}>
           LIBRARY — {savedMeals.length}
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
           <button onClick={() => onOpenAddSheet()}
-            style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 10,
-              border: `1.5px solid ${T.accent}`, background: 'transparent',
-              cursor: 'pointer', fontSize: 12, fontWeight: 600, color: T.accent, ...sf }}>
+            style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 12px', borderRadius: 99,
+              border: 'none', background: T.accent,
+              cursor: 'pointer', fontSize: 12.5, fontWeight: 700, color: T.accentInk, ...sf }}>
             <Plus size={13} /> Meal
           </button>
           <button onClick={() => onOpenAddSheet('ingredient')}
-            style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 10,
-              border: `1.5px solid ${T.gold}`, background: 'transparent',
-              cursor: 'pointer', fontSize: 12, fontWeight: 600, color: T.gold, ...sf }}>
+            style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 12px', borderRadius: 99,
+              border: 'none', background: T.surface2,
+              cursor: 'pointer', fontSize: 12.5, fontWeight: 700, color: T.ink, ...sf }}>
             <Plus size={13} /> Ingredient
           </button>
         </div>
@@ -112,9 +113,9 @@ export function SavedMealsTab({ savedMeals, removeSavedMeal, setSavedMealPhoto, 
             ].map(({ key, label }) => (
               <button key={key} onClick={() => setKindFilter(key)}
                 style={{ padding: '6px 12px', borderRadius: 99, cursor: 'pointer', fontSize: 12, fontWeight: 600, ...sf,
-                  border: `1.5px solid ${kindFilter === key ? T.accent : T.border}`,
-                  background: kindFilter === key ? T.accentLight : 'transparent',
-                  color: kindFilter === key ? T.accent : T.muted }}>
+                  border: 'none',
+                  background: kindFilter === key ? T.accent : T.surface2,
+                  color: kindFilter === key ? T.accentInk : T.ink }}>
                 {label}
               </button>
             ))}
@@ -133,7 +134,7 @@ export function SavedMealsTab({ savedMeals, removeSavedMeal, setSavedMealPhoto, 
       )}
 
       {showMeals && meals.length > 0 && kindFilter === 'all' && (
-        <div style={{ ...NF, fontSize: 11, letterSpacing: 1.5, color: T.gold, fontWeight: 700, marginBottom: 12 }}>
+        <div style={{ ...LABEL, marginBottom: 12 }}>
           MEALS — {meals.length}
         </div>
       )}
@@ -141,7 +142,7 @@ export function SavedMealsTab({ savedMeals, removeSavedMeal, setSavedMealPhoto, 
 
       {/* ingredients — same cards, own section; used by the AI as personal ground truth */}
       {showIngs && ingredients.length > 0 && kindFilter === 'all' && (
-        <div style={{ ...NF, fontSize: 11, letterSpacing: 1.5, color: T.gold, fontWeight: 700, margin: '20px 0 12px' }}>
+        <div style={{ ...LABEL, margin: '20px 0 12px' }}>
           INGREDIENTS — {ingredients.length}
         </div>
       )}
@@ -160,8 +161,7 @@ export function SavedMealsTab({ savedMeals, removeSavedMeal, setSavedMealPhoto, 
     const isGenerating = generatingId === meal.id;
 
     return (
-          <div key={meal.id} style={{ background: T.surface, borderRadius: 18, marginBottom: 10,
-            boxShadow: '0 1px 6px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
+          <div key={meal.id} style={{ background: T.surface, borderRadius: 16, marginBottom: 10, overflow: 'hidden' }}>
 
             {/* hidden file input per meal */}
             <input
@@ -172,65 +172,16 @@ export function SavedMealsTab({ savedMeals, removeSavedMeal, setSavedMealPhoto, 
               }}
             />
 
-            {/* photo header — mirrors MealCard exactly */}
-            {meal.photo ? (
-              <div style={{ position: 'relative', borderTopLeftRadius: 14, borderTopRightRadius: 14, overflow: 'hidden' }}>
-                <img src={meal.photo} alt={meal.n}
-                  style={{ width: '100%', height: 140, objectFit: 'cover', display: 'block' }} />
-                {isGenerating ? (
-                  <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.45)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                    <Wand2 size={14} color={T.gold} />
-                    <span style={{ fontSize: 12, color: T.gold, fontWeight: 600 }}>Generating…</span>
-                  </div>
-                ) : (
-                  <div style={{ position: 'absolute', top: 6, right: 6, display: 'flex', gap: 5 }}>
-                    <button onClick={() => handleGeneratePhoto(meal)}
-                      style={{ width: 26, height: 26, borderRadius: '50%', border: 'none',
-                        background: 'rgba(0,0,0,0.5)', cursor: 'pointer',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <Wand2 size={13} color={T.gold} />
-                    </button>
-                    <button onClick={() => fileRefs.current[meal.id]?.click()}
-                      style={{ width: 26, height: 26, borderRadius: '50%', border: 'none',
-                        background: 'rgba(0,0,0,0.5)', cursor: 'pointer',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <ImagePlus size={13} color="#fff" />
-                    </button>
-                  </div>
-                )}
-              </div>
-            ) : isGenerating ? (
-              <div style={{ height: 70, background: T.goldLight, borderTopLeftRadius: 14, borderTopRightRadius: 14,
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                <Wand2 size={15} color={T.gold} />
-                <span style={{ fontSize: 12, color: T.gold, fontWeight: 600 }}>Generating photo…</span>
-              </div>
-            ) : (
-              <div style={{ borderTopLeftRadius: 14, borderTopRightRadius: 14, display: 'flex',
-                alignItems: 'center', justifyContent: 'flex-end', gap: 6,
-                padding: '8px 12px', borderBottom: `1px solid ${T.border}` }}>
-                <button onClick={() => handleGeneratePhoto(meal)}
-                  style={{ width: 30, height: 30, borderRadius: '50%', border: `1.5px solid ${T.gold}`,
-                    background: T.goldLight, cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Wand2 size={14} color={T.gold} />
-                </button>
-                <button onClick={() => fileRefs.current[meal.id]?.click()}
-                  style={{ width: 30, height: 30, borderRadius: '50%', border: `1.5px solid ${T.border}`,
-                    background: 'transparent', cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <ImagePlus size={14} color={T.muted} />
-                </button>
-                {genErr === meal.id && (
-                  <span style={{ fontSize: 11, color: T.over }}>Failed</span>
-                )}
-              </div>
-            )}
-
             {/* info row */}
             <div style={{ padding: '12px 14px 10px', display: 'flex', alignItems: 'flex-start',
-              justifyContent: 'space-between', gap: 8 }}>
+              justifyContent: 'space-between', gap: 10 }}>
+              {/* the photo as a thumbnail, as on Today; the wand / upload sit with the other icons */}
+              {(meal.photo || isGenerating) && (
+                <div style={{ width: 52, height: 52, borderRadius: 12, overflow: 'hidden', flexShrink: 0, background: T.surface2,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  {isGenerating ? <Wand2 size={16} color={T.gold} /> : <img src={meal.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                </div>
+              )}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div onClick={() => meal.analysis && onViewAnalysis && onViewAnalysis(meal)}
                   style={{ fontSize: 15, fontWeight: 700, color: T.ink, marginBottom: 4,
@@ -246,8 +197,17 @@ export function SavedMealsTab({ savedMeals, removeSavedMeal, setSavedMealPhoto, 
                   return null;
                 })()}
               </div>
-              <div style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
-                <button onClick={() => onEditSavedMeal(meal)}
+              <div style={{ display: 'flex', gap: 2, flexShrink: 0, alignItems: 'center' }}>
+                {genErr === meal.id && <span style={{ fontSize: 11, color: T.over }}>Failed</span>}
+                <button onClick={() => handleGeneratePhoto(meal)} disabled={isGenerating} aria-label="AI photo" title="AI photo"
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, display: 'flex', alignItems: 'center' }}>
+                  <Wand2 size={14} color={T.gold} />
+                </button>
+                <button onClick={() => fileRefs.current[meal.id]?.click()} aria-label="Upload photo" title="Upload photo"
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, display: 'flex', alignItems: 'center' }}>
+                  <ImagePlus size={14} color={T.muted} />
+                </button>
+                <button onClick={() => onEditSavedMeal(meal)} aria-label="Edit"
                   style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4,
                     display: 'flex', alignItems: 'center' }}>
                   <Pencil size={14} color={T.muted} />
