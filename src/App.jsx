@@ -295,17 +295,13 @@ export default function App() {
           <Suspense fallback={<TabFallback />}>
             <ProgressTab
               weekLabel={weekLabel} prevWeek={app.prevWeek} nextWeek={app.nextWeek}
-              weeklyDeficit={app.weeklyDeficit}
               weeklyNutrition={app.weeklyNutrition}
               weeklyAvg={app.weeklyAvg}
               wStats={app.wStats}
               weekData={app.weekData}
               allWeights={app.weights}
               markers={app.markers}
-              splitAvg={app.splitAvg}
               goals={app.goals}
-              onAiSummary={onAiSummary}
-              onAiPlan={onAiPlan}
             />
           </Suspense>
         )}
@@ -355,7 +351,7 @@ export default function App() {
 
       {/* ── AI chat FAB ── */}
       <Suspense fallback={null}>
-      <AiChat open={chatOpen} onClose={() => setChatOpen(false)} dayContext={{
+      <AiChat open={chatOpen} onClose={() => setChatOpen(false)} onAiSummary={onAiSummary} onAiPlan={onAiPlan} dayContext={{
         dayName: meta.name,
         hour:    new Date().getHours(),
         goals:   app.goals,
